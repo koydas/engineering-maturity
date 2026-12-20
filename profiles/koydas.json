@@ -1,0 +1,604 @@
+{
+  "schema_version": 1,
+  "description": "Koydas flagship public engineering ecosystem; artifact checks are evidence proxies, not assertions of correctness.",
+  "rules": [
+    {
+      "id": "arch-decisions",
+      "axis": "system",
+      "dimension": "architecture",
+      "label": "Architecture decision evidence",
+      "weight": 25,
+      "effort": 2,
+      "action": "Document a consequential design decision, alternatives and trade-offs; link it to implementation.",
+      "kind": "paths",
+      "groups": [
+        [
+          "docs/adr/*.md",
+          "docs/decisions/*.md",
+          "patterns/*/README.md",
+          "docs/architecture.md"
+        ]
+      ]
+    },
+    {
+      "id": "test-artifacts",
+      "axis": "system",
+      "dimension": "reliability",
+      "label": "Test or validation artifacts",
+      "weight": 20,
+      "effort": 3,
+      "action": "Build a focused automated validation suite for important failure modes and retain it in version control.",
+      "kind": "paths",
+      "groups": [
+        [
+          "tests/test_*.py",
+          "tests/*.test.*",
+          "scripts/tests/*.test.*",
+          "**/test_*.py",
+          "**/*.test.*",
+          "**/*.spec.*",
+          "**/testing.md",
+          "**/test*.sh",
+          "**/validate.yml"
+        ]
+      ]
+    },
+    {
+      "id": "ci-quality",
+      "axis": "system",
+      "dimension": "reliability",
+      "label": "Quality workflow verified at HEAD",
+      "weight": 25,
+      "effort": 2,
+      "action": "Run the configured quality workflow on the pinned default branch and investigate failure or absent evidence.",
+      "kind": "ci"
+    },
+    {
+      "id": "reproducibility",
+      "axis": "system",
+      "dimension": "maintainability",
+      "label": "Reproducible setup artifacts",
+      "weight": 15,
+      "effort": 2,
+      "action": "Commit a runtime/dependency manifest or repeatable infrastructure bootstrap; document the exact setup.",
+      "kind": "paths",
+      "groups": [
+        [
+          "pyproject.toml",
+          "package.json",
+          "**/package.json",
+          "**/Dockerfile",
+          "**/requirements.txt",
+          "bootstrap/*.sh",
+          "**/compose.yml",
+          "docker-compose.yml",
+          "**/kustomization.yaml",
+          ".claude-plugin/plugin.json"
+        ]
+      ]
+    },
+    {
+      "id": "description",
+      "axis": "signal",
+      "dimension": "discoverability",
+      "label": "Repository description",
+      "weight": 10,
+      "effort": 1,
+      "action": "Write a concise description of the engineering problem and the guarantee delivered.",
+      "kind": "description"
+    },
+    {
+      "id": "setup",
+      "axis": "signal",
+      "dimension": "reproducibility",
+      "label": "README usage navigation",
+      "weight": 25,
+      "effort": 1,
+      "action": "Add a visible quickstart or runnable reproduction path.",
+      "kind": "readme_setup"
+    },
+    {
+      "id": "scope",
+      "axis": "signal",
+      "dimension": "credibility",
+      "label": "README scope and limitations",
+      "weight": 20,
+      "effort": 1,
+      "action": "Explicitly separate implemented, experimental, planned and unverified capabilities.",
+      "kind": "readme_scope"
+    },
+    {
+      "id": "evidence-links",
+      "axis": "signal",
+      "dimension": "credibility",
+      "label": "README links to code and evidence",
+      "weight": 30,
+      "effort": 1,
+      "action": "Link at least two relevant existing files, such as an invariant test, decision record or benchmark result.",
+      "kind": "readme_evidence"
+    },
+    {
+      "id": "architecture-review",
+      "axis": "system",
+      "dimension": "architecture",
+      "label": "Independent architecture review",
+      "weight": 30,
+      "effort": 3,
+      "kind": "review",
+      "action": "Review implementation against declared boundaries, failure modes and trade-offs; record pinned evidence and a verdict."
+    },
+    {
+      "id": "execution-review",
+      "axis": "system",
+      "dimension": "execution",
+      "label": "Real execution evidence",
+      "weight": 25,
+      "effort": 2,
+      "kind": "review",
+      "action": "Verify a representative end-to-end run with observable output and documented limits; record pinned evidence."
+    },
+    {
+      "id": "impact-review",
+      "axis": "signal",
+      "dimension": "credibility",
+      "label": "Evidence of meaningful engineering impact",
+      "weight": 30,
+      "effort": 2,
+      "kind": "review",
+      "action": "Review whether a concrete problem, measured outcome or demonstrated guarantee is visible and credible; record supporting links."
+    }
+  ],
+  "repositories": [
+    {
+      "name": "koydas/autonomous-dev-loop",
+      "role": "runtime",
+      "weight": 3,
+      "quality_workflows": [
+        "test.yml"
+      ],
+      "rules": [
+        {
+          "id": "bounded-autonomy",
+          "axis": "system",
+          "dimension": "automation",
+          "label": "Runtime safeguards with tests",
+          "weight": 25,
+          "effort": 2,
+          "action": "Pair each important agent write boundary with a regression test.",
+          "kind": "paths",
+          "groups": [
+            [
+              "scripts/lib/autofix_guard.mjs"
+            ],
+            [
+              "scripts/tests/*guard*.test.mjs"
+            ]
+          ]
+        },
+        {
+          "id": "evidence-gate",
+          "axis": "system",
+          "dimension": "reliability",
+          "label": "Independent review evidence artifacts",
+          "weight": 25,
+          "effort": 2,
+          "action": "Keep the tool-grounded reviewer contract and its regression tests coupled.",
+          "kind": "paths",
+          "groups": [
+            [
+              "scripts/lib/review_evidence.mjs"
+            ],
+            [
+              "scripts/tests/review_evidence.test.mjs"
+            ]
+          ]
+        },
+        {
+          "id": "eval-proof",
+          "axis": "signal",
+          "dimension": "credibility",
+          "label": "Public evaluation artifacts",
+          "weight": 15,
+          "effort": 1,
+          "action": "Link an evaluation result and explain what it can and cannot establish.",
+          "kind": "paths",
+          "groups": [
+            [
+              "docs/adr/*eval*.md"
+            ],
+            [
+              "scripts/run_evals.mjs"
+            ]
+          ]
+        },
+        {
+          "id": "postmerge-review",
+          "axis": "system",
+          "dimension": "execution",
+          "label": "Post-merge escape measurement",
+          "weight": 35,
+          "effort": 3,
+          "kind": "review",
+          "action": "Review possible post-merge review escapes against exact approved heads; distinguish confirmed defects, candidates and missing evidence."
+        }
+      ]
+    },
+    {
+      "name": "koydas/task-coordinator",
+      "role": "runtime",
+      "weight": 3,
+      "quality_workflows": [
+        "ci.yml"
+      ],
+      "rules": [
+        {
+          "id": "durable-journal",
+          "axis": "system",
+          "dimension": "automation",
+          "label": "Durable execution journal and worker tests",
+          "weight": 25,
+          "effort": 2,
+          "action": "Exercise crash recovery and unknown external outcomes against journal invariants.",
+          "kind": "paths",
+          "groups": [
+            [
+              "src/task_coordinator/work_journal.py"
+            ],
+            [
+              "tests/test_work.py"
+            ]
+          ]
+        },
+        {
+          "id": "workflow-validation",
+          "axis": "system",
+          "dimension": "reliability",
+          "label": "Workflow execution test boundary",
+          "weight": 25,
+          "effort": 2,
+          "action": "Check independent validation against trusted base and candidate.",
+          "kind": "paths",
+          "groups": [
+            [
+              "src/task_coordinator/workflow.py"
+            ],
+            [
+              "tests/test_workflow_local.py"
+            ]
+          ]
+        },
+        {
+          "id": "live-pilot",
+          "axis": "signal",
+          "dimension": "credibility",
+          "label": "Pilot evidence",
+          "weight": 15,
+          "effort": 1,
+          "action": "Publish a reproducible pilot trace with outcomes, limitations and links to merged work.",
+          "kind": "paths",
+          "groups": [
+            [
+              "docs/mac-pilot.md"
+            ]
+          ]
+        },
+        {
+          "id": "live-workflow-review",
+          "axis": "system",
+          "dimension": "execution",
+          "label": "Live workflow publication and sandbox boundary",
+          "weight": 35,
+          "effort": 3,
+          "kind": "review",
+          "action": "Exercise an approved multi-repository workflow end to end with independent base/candidate verification, publish and reconcile; record the sandbox limits and result."
+        }
+      ]
+    },
+    {
+      "name": "koydas/repo-orchestrator",
+      "role": "runtime",
+      "weight": 3,
+      "quality_workflows": [
+        "m1.yml"
+      ],
+      "rules": [
+        {
+          "id": "provenance",
+          "axis": "system",
+          "dimension": "architecture",
+          "label": "Pinned evidence and compatibility tests",
+          "weight": 25,
+          "effort": 2,
+          "action": "Maintain pinned evidence and consumer-contract regression coverage.",
+          "kind": "paths",
+          "groups": [
+            [
+              "src/repo_orchestrator/evidence.py"
+            ],
+            [
+              "tests/test_compat_eval.py"
+            ]
+          ]
+        },
+        {
+          "id": "replay",
+          "axis": "system",
+          "dimension": "reliability",
+          "label": "Offline replay evidence",
+          "weight": 25,
+          "effort": 2,
+          "action": "Preserve deterministic replay and document what remains unverified live.",
+          "kind": "paths",
+          "groups": [
+            [
+              "docs/m3/evaluation.md"
+            ],
+            [
+              "tests/test_inv_eval.py"
+            ]
+          ]
+        },
+        {
+          "id": "scope-evidence",
+          "axis": "signal",
+          "dimension": "credibility",
+          "label": "Public investigation evaluation",
+          "weight": 15,
+          "effort": 1,
+          "action": "Distinguish scripted investigation outcomes from live model evidence.",
+          "kind": "paths",
+          "groups": [
+            [
+              "docs/m3/evaluation.md"
+            ]
+          ]
+        },
+        {
+          "id": "live-investigation-review",
+          "axis": "system",
+          "dimension": "execution",
+          "label": "Live bounded investigator validation",
+          "weight": 35,
+          "effort": 3,
+          "kind": "review",
+          "action": "Run the real model against the pinned baseline, compare its H1/H2 verdicts with known outcomes, and retain the code-verified evidence and false positives."
+        }
+      ]
+    },
+    {
+      "name": "koydas/ai-dev-tools",
+      "role": "runtime",
+      "weight": 2,
+      "quality_workflows": [
+        "ci.yml"
+      ],
+      "rules": [
+        {
+          "id": "agent-contract",
+          "axis": "system",
+          "dimension": "automation",
+          "label": "Executable agent output contract",
+          "weight": 25,
+          "effort": 2,
+          "action": "Keep output state contracts executable and cover rejection paths.",
+          "kind": "paths",
+          "groups": [
+            [
+              "scripts/check-agent-output.mjs"
+            ],
+            [
+              "tests/check-agent-output.test.mjs"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "koydas/harness-bench",
+      "role": "benchmark",
+      "weight": 3,
+      "quality_workflows": [
+        "ci.yml"
+      ],
+      "rules": [
+        {
+          "id": "reproducible-experiment",
+          "axis": "system",
+          "dimension": "reliability",
+          "label": "Pinned experiment results and runner",
+          "weight": 25,
+          "effort": 2,
+          "action": "Retain raw summaries, controlled configurations and an independent grading oracle.",
+          "kind": "paths",
+          "groups": [
+            [
+              "src/runner.mjs"
+            ],
+            [
+              "results/*/*/summary.json"
+            ],
+            [
+              "docs/REPRODUCIBILITY.md"
+            ]
+          ]
+        },
+        {
+          "id": "experimental-report",
+          "axis": "signal",
+          "dimension": "credibility",
+          "label": "Experimental report",
+          "weight": 15,
+          "effort": 1,
+          "action": "Expose controlled comparisons, costs and inconclusive results.",
+          "kind": "paths",
+          "groups": [
+            [
+              "docs/EXPERIMENTAL-REPORT.md"
+            ]
+          ]
+        },
+        {
+          "id": "model-generalization-review",
+          "axis": "system",
+          "dimension": "execution",
+          "label": "Generalization beyond one model",
+          "weight": 35,
+          "effort": 3,
+          "kind": "review",
+          "action": "Repeat the controlled, pinned configuration comparison with another local model and multiple seeds; report the same metrics, uncertainty and cost."
+        }
+      ]
+    },
+    {
+      "name": "koydas/agent-patterns",
+      "role": "knowledge",
+      "weight": 1,
+      "quality_workflows": [
+        "pages.yml"
+      ],
+      "rules": [
+        {
+          "id": "runnable-patterns",
+          "axis": "system",
+          "dimension": "architecture",
+          "label": "Runnable pattern examples",
+          "weight": 25,
+          "effort": 2,
+          "action": "Provide runnable simulations and regression checks for the documented mechanisms.",
+          "kind": "paths",
+          "groups": [
+            [
+              "site/src/patterns/*.ts"
+            ],
+            [
+              "site/src/**/*.test.*"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "koydas/sync-engine",
+      "role": "runtime",
+      "weight": 2,
+      "quality_workflows": [
+        "ci.yml"
+      ],
+      "rules": [
+        {
+          "id": "fault-convergence",
+          "axis": "system",
+          "dimension": "reliability",
+          "label": "Convergence property test and reconciliation implementation",
+          "weight": 25,
+          "effort": 2,
+          "action": "Test convergence under random drops, duplicates, late commits and restarts.",
+          "kind": "paths",
+          "groups": [
+            [
+              "tests/test_convergence.py"
+            ],
+            [
+              "src/sync_engine/reconciliation/loop.py"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "koydas/fullstack-pilot",
+      "role": "template",
+      "weight": 2,
+      "quality_workflows": [
+        "db-upgrade-tests.yml",
+        "smoke-tests.yml"
+      ],
+      "rules": [
+        {
+          "id": "stateful-upgrade",
+          "axis": "system",
+          "dimension": "reliability",
+          "label": "Stateful upgrade harness",
+          "weight": 25,
+          "effort": 2,
+          "action": "Require existing-state data compatibility on dependency image upgrades.",
+          "kind": "paths",
+          "groups": [
+            [
+              ".devops/tests/db-upgrade/*.sh"
+            ],
+            [
+              ".devops/tests/db-upgrade/README.md"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "koydas/gitops-homelab",
+      "role": "infrastructure",
+      "weight": 2,
+      "quality_workflows": [
+        "validate.yml"
+      ],
+      "rules": [
+        {
+          "id": "operations",
+          "axis": "system",
+          "dimension": "maintainability",
+          "label": "Bootstrap and operational runbook",
+          "weight": 25,
+          "effort": 2,
+          "action": "Keep host rebuild and incident recovery procedures actionable.",
+          "kind": "paths",
+          "groups": [
+            [
+              "bootstrap/install-host.sh"
+            ],
+            [
+              "docs/runbook.md"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "cross_repo_rules": [
+    {
+      "id": "cross-contract",
+      "axis": "system",
+      "dimension": "coherence",
+      "label": "Cross-repository contract evidence",
+      "weight": 60,
+      "effort": 3,
+      "action": "Keep producer contract, consumers and independent cross-repository checks aligned; evaluate semantic compatibility separately.",
+      "requires": {
+        "koydas/autonomous-dev-loop": [
+          [
+            "scripts/lib/findings_export.mjs",
+            "scripts/workflow_interface.mjs"
+          ]
+        ],
+        "koydas/repo-orchestrator": [
+          [
+            "declarations/compat/extension.yaml"
+          ],
+          [
+            "tests/test_compat_eval.py"
+          ]
+        ],
+        "koydas/harness-bench": [
+          [
+            "src/adl.mjs"
+          ]
+        ],
+        "koydas/ai-dev-tools": [
+          [
+            "scripts/*loop*",
+            "scripts/*finding*"
+          ]
+        ]
+      }
+    }
+  ]
+}

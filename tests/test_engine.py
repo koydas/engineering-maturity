@@ -1,0 +1,140 @@
+import base64
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from engineering_maturity.collect import capture_repo, CollectionError
+from engineering_maturity.rules import artifacts, readme_check, ci_check
+from engineering_maturity.score import score, compare, summary
+from engineering_maturity.report import dashboard
+from engineering_maturity.__main__ import main
+
+URL = 'https://github.com/example/demo'
+REPO = {'name':'example/demo','sha':'a'*40,'branch':'main','url':URL,'description':'demo', 'paths':['README.md','src/main.py','tests/test_main.py','.github/workflows/ci.yml'], 'tree_complete':True, 'errors':{}, 'ci':{}}
+RULE = {'id':'test','axis':'system','kind':'paths','label':'Tests','weight':10,'effort':2,'action':'Write tests','groups':[['tests/test_*.py']]}
+SIGNAL = {'id':'readme','axis':'signal','kind':'readme_evidence','label':'Proof links','weight':10,'effort':1,'action':'Link evidence'}
+PROFILE = {'schema_version':1,'rules':[RULE,SIGNAL],'repositories':[{'name':REPO['name'],'weight':1,'quality_workflows':['ci.yml']}], 'cross_repo_rules':[]}
+SNAP = {'schema_version':1,'captured_at':'2026-12-20T00:00:00+00:00','repos':{REPO['name']:REPO}}
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_paths_and_pinned_evidence(self):
+        r = artifacts(REPO, [['tests/test_*.py']])
+        self.assertEqual(r['status'], 'pass')
+        self.assertIn(REPO['sha'], r['evidence'][0])
+        self.assertEqual(artifacts(REPO, [['missing']])['status'], 'gap')
+        partial = dict(REPO, tree_complete=False)
+        self.assertEqual(artifacts(partial, [['missing']])['status'], 'unknown')
+        self.assertEqual(artifacts(partial, [['tests/test_*.py']])['status'], 'pass')
+
+    def test_readme_no_false_credit_for_broken_links(self):
+        repo = dict(REPO, readme={'path':'README.md','text':'[code](src/main.py) [test](missing.py)'})
+        self.assertEqual(readme_check(repo,'readme_evidence')['status'],'gap')
+        repo['readme']['text'] += ' [test](tests/test_main.py#L1)'
+        self.assertEqual(readme_check(repo,'readme_evidence')['status'],'pass')
+
+    def test_readme_unavailable_is_unknown(self):
+        self.assertEqual(readme_check(REPO,'readme_evidence')['status'], 'unknown')
+        self.assertEqual(readme_check(dict(REPO,paths=[]),'readme_evidence')['status'], 'gap')
+
+    def test_ci_requires_matching_head_and_branch(self):
+        run = {'head_sha':'old','head_branch':'main','status':'completed','conclusion':'success','html_url':URL+'/actions/runs/1'}
+        repo = dict(REPO, ci={'ci.yml':[run]})
+        self.assertEqual(ci_check(repo,['ci.yml'])['status'],'gap')
+        run['head_sha'] = REPO['sha']
+        self.assertEqual(ci_check(repo,['ci.yml'])['status'],'pass')
+        run['head_branch'] = 'other'
+        self.assertEqual(ci_check(repo,['ci.yml'])['status'],'gap')
+        run['head_branch'] = 'main'; run['conclusion'] = 'failure'
+        self.assertEqual(ci_check(repo,['ci.yml'])['status'],'gap')
+        run['status'] = 'in_progress'
+        self.assertEqual(ci_check(repo,['ci.yml'])['status'],'unknown')
+        self.assertEqual(ci_check(REPO,['ci.yml'])['status'],'unknown')
+
+    def test_missing_and_unknown_distinct(self):
+        r = score(PROFILE,SNAP)
+        self.assertEqual(r['axes']['system']['score'],100)
+        self.assertEqual(r['axes']['signal']['score'],None)
+        self.assertEqual(r['axes']['signal']['coverage'],0)
+        self.assertEqual(r['axes']['signal']['upper_bound'],100)
+        self.assertEqual(r['priorities']['signal'],[])
+        self.assertEqual(len(r['unknowns']['signal']),1)
+
+    def test_uncertainty_math(self):
+        s = summary([{'points':2,'status':'pass'},{'points':1,'status':'gap'},{'points':1,'status':'unknown'}])
+        self.assertEqual(s['score'],66.7)
+        self.assertEqual(s['coverage'],75)
+        self.assertEqual(s['lower_bound'],50)
+        self.assertEqual(s['upper_bound'],75)
+
+    def test_effort_and_weight_prioritization(self):
+        p=copy.deepcopy(PROFILE)
+        p['rules']=[dict(RULE,id='slow',groups=[['missing']],effort=3),dict(RULE,id='fast',groups=[['missing']],effort=1)]
+        r=score(p,SNAP)
+        self.assertEqual([x['id'] for x in r['priorities']['system']],['fast','slow'])
+        self.assertEqual(r['priorities']['system'][0]['impact'],50)
+
+    def test_compare_rejects_changed_profile(self):
+        r=score(PROFILE,SNAP)
+        p=copy.deepcopy(PROFILE);p['rules'][0]['weight']=11
+        self.assertFalse(compare(score(p,SNAP),r)['comparable'])
+        self.assertEqual(compare(r,r)['changes'],[])
+
+    def test_cross_repo_requires_all_projects(self):
+        p=copy.deepcopy(PROFILE);p['repositories'].append({'name':'example/other','weight':1})
+        p['cross_repo_rules']=[dict(RULE,id='contract',kind='cross_repo',requires={'example/demo':[['src/main.py']],'example/other':[['schema.json']]})]
+        r=score(p,SNAP)
+        self.assertEqual(next(x for x in r['checks'] if x['id']=='contract')['status'],'unknown')
+
+    def test_review_is_revision_bound_and_separate(self):
+        p=copy.deepcopy(PROFILE);p['rules'].append(dict(RULE,id='semantic',kind='review'))
+        s=copy.deepcopy(SNAP)
+        self.assertEqual(next(r for r in score(p,s)['checks'] if r['id']=='semantic')['status'],'unknown')
+        s['reviews']={f"{REPO['name']}:semantic":{'revision':REPO['sha'],'status':'gap','reviewer':'operator','rationale':'Missing invariant','evidence':[URL+'/blob/'+REPO['sha']+'/src/main.py']}}
+        self.assertEqual(next(r for r in score(p,s)['checks'] if r['id']=='semantic')['status'],'gap')
+        s['reviews'][f"{REPO['name']}:semantic"]['revision']='stale'
+        self.assertEqual(next(r for r in score(p,s)['checks'] if r['id']=='semantic')['status'],'unknown')
+
+    def test_directory_readme_link_resolves(self):
+        repo=dict(REPO,paths=REPO['paths']+['docs/guide/README.md'],readme={'path':'README.md','text':'[guide](./docs/guide/) [source](src/main.py)'})
+        self.assertEqual(readme_check(repo,'readme_evidence')['status'],'pass')
+
+    def test_html_escapes_untrusted_content(self):
+        p=copy.deepcopy(PROFILE);p['rules'][0]['label']='<script>alert(1)</script>'
+        html=dashboard(score(p,SNAP))
+        self.assertNotIn('<script>',html)
+        self.assertIn('&lt;script&gt;',html)
+
+    def test_offline_cli_rejects_overwrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);p=root/'profile.json';s=root/'snapshot.json';out=root/'out'
+            p.write_text(json.dumps(PROFILE));s.write_text(json.dumps(SNAP))
+            args=['--profile',str(p),'--snapshot',str(s),'--out',str(out)]
+            self.assertEqual(main(args),0)
+            self.assertEqual({x.name for x in out.iterdir()},{'index.html','report.md','report.json','snapshot.json'})
+            with self.assertRaises(FileExistsError):main(args)
+
+
+class CollectorTests(unittest.TestCase):
+    def test_pinning_and_private_boundary(self):
+        calls=[]
+        def api(path):
+            calls.append(path)
+            if path.endswith('demo'):return {'private':False,'visibility':'public','default_branch':'main','html_url':URL}
+            if 'commits/main' in path:return {'sha':REPO['sha'],'commit':{'tree':{'sha':'b'*40}}}
+            if 'git/trees' in path:return {'truncated':False,'tree':[{'path':'README.md','type':'blob'}]}
+            if 'contents/README.md' in path:return {'content':base64.b64encode(b'# Hello').decode()}
+            raise AssertionError(path)
+        d=capture_repo({'name':'example/demo'},api)
+        self.assertEqual(d['readme']['text'],'# Hello')
+        self.assertIn('b'*40,calls[2]);self.assertIn(REPO['sha'],calls[3])
+        private=capture_repo({'name':'example/demo'},lambda _: {'private':True,'visibility':'private'})
+        self.assertFalse(private['tree_complete']);self.assertIn('tree',private['errors'])
+
+    def test_api_failure_retains_unknown(self):
+        def fail(_):raise CollectionError('offline')
+        r=capture_repo({'name':'example/demo'},fail)
+        self.assertFalse(r['tree_complete']);self.assertIn('tree',r['errors'])
+
+if __name__=='__main__':unittest.main()

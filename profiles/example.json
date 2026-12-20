@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "description": "Copy and customize repositories and evidence criteria.",
+  "rules": [
+    {
+      "id": "arch-decisions",
+      "axis": "system",
+      "dimension": "architecture",
+      "label": "Architecture decision evidence",
+      "weight": 25,
+      "effort": 2,
+      "action": "Document a consequential design decision, alternatives and trade-offs; link it to implementation.",
+      "kind": "paths",
+      "groups": [
+        [
+          "docs/adr/*.md",
+          "docs/decisions/*.md",
+          "patterns/*/README.md",
+          "docs/architecture.md"
+        ]
+      ]
+    },
+    {
+      "id": "test-artifacts",
+      "axis": "system",
+      "dimension": "reliability",
+      "label": "Test or validation artifacts",
+      "weight": 20,
+      "effort": 3,
+      "action": "Build a focused automated validation suite for important failure modes and retain it in version control.",
+      "kind": "paths",
+      "groups": [
+        [
+          "tests/test_*.py",
+          "tests/*.test.*",
+          "scripts/tests/*.test.*",
+          "**/test_*.py",
+          "**/*.test.*",
+          "**/*.spec.*",
+          "**/testing.md",
+          "**/test*.sh",
+          "**/validate.yml"
+        ]
+      ]
+    },
+    {
+      "id": "ci-quality",
+      "axis": "system",
+      "dimension": "reliability",
+      "label": "Quality workflow verified at HEAD",
+      "weight": 25,
+      "effort": 2,
+      "action": "Run the configured quality workflow on the pinned default branch and investigate failure or absent evidence.",
+      "kind": "ci"
+    },
+    {
+      "id": "reproducibility",
+      "axis": "system",
+      "dimension": "maintainability",
+      "label": "Reproducible setup artifacts",
+      "weight": 15,
+      "effort": 2,
+      "action": "Commit a runtime/dependency manifest or repeatable infrastructure bootstrap; document the exact setup.",
+      "kind": "paths",
+      "groups": [
+        [
+          "pyproject.toml",
+          "package.json",
+          "**/package.json",
+          "**/Dockerfile",
+          "**/requirements.txt",
+          "bootstrap/*.sh",
+          "**/compose.yml",
+          "docker-compose.yml",
+          "**/kustomization.yaml",
+          ".claude-plugin/plugin.json"
+        ]
+      ]
+    },
+    {
+      "id": "description",
+      "axis": "signal",
+      "dimension": "discoverability",
+      "label": "Repository description",
+      "weight": 10,
+      "effort": 1,
+      "action": "Write a concise description of the engineering problem and the guarantee delivered.",
+      "kind": "description"
+    },
+    {
+      "id": "setup",
+      "axis": "signal",
+      "dimension": "reproducibility",
+      "label": "README usage navigation",
+      "weight": 25,
+      "effort": 1,
+      "action": "Add a visible quickstart or runnable reproduction path.",
+      "kind": "readme_setup"
+    },
+    {
+      "id": "scope",
+      "axis": "signal",
+      "dimension": "credibility",
+      "label": "README scope and limitations",
+      "weight": 20,
+      "effort": 1,
+      "action": "Explicitly separate implemented, experimental, planned and unverified capabilities.",
+      "kind": "readme_scope"
+    },
+    {
+      "id": "evidence-links",
+      "axis": "signal",
+      "dimension": "credibility",
+      "label": "README links to code and evidence",
+      "weight": 30,
+      "effort": 1,
+      "action": "Link at least two relevant existing files, such as an invariant test, decision record or benchmark result.",
+      "kind": "readme_evidence"
+    },
+    {
+      "id": "architecture-review",
+      "axis": "system",
+      "dimension": "architecture",
+      "label": "Independent architecture review",
+      "weight": 30,
+      "effort": 3,
+      "kind": "review",
+      "action": "Review implementation against declared boundaries, failure modes and trade-offs; record pinned evidence and a verdict."
+    },
+    {
+      "id": "execution-review",
+      "axis": "system",
+      "dimension": "execution",
+      "label": "Real execution evidence",
+      "weight": 25,
+      "effort": 2,
+      "kind": "review",
+      "action": "Verify a representative end-to-end run with observable output and documented limits; record pinned evidence."
+    },
+    {
+      "id": "impact-review",
+      "axis": "signal",
+      "dimension": "credibility",
+      "label": "Evidence of meaningful engineering impact",
+      "weight": 30,
+      "effort": 2,
+      "kind": "review",
+      "action": "Review whether a concrete problem, measured outcome or demonstrated guarantee is visible and credible; record supporting links."
+    }
+  ],
+  "repositories": [
+    {
+      "name": "OWNER/REPO",
+      "role": "runtime",
+      "weight": 1,
+      "quality_workflows": [
+        "ci.yml"
+      ],
+      "rules": []
+    }
+  ],
+  "cross_repo_rules": []
+}

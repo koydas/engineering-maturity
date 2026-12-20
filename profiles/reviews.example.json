@@ -1,0 +1,9 @@
+{
+  "OWNER/REPO:architecture-review": {
+    "revision": "REPLACE_WITH_CAPTURED_COMMIT_SHA",
+    "status": "pass",
+    "reviewer": "operator",
+    "rationale": "Describe the reviewed invariants, trade-offs and remaining limitations, not the desired score.",
+    "evidence": ["https://github.com/OWNER/REPO/blob/REPLACE_WITH_CAPTURED_COMMIT_SHA/docs/architecture.md"]
+  }
+}
