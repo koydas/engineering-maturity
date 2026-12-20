@@ -27,11 +27,11 @@ Keep output directories unique; the tool rejects an existing directory. Reports 
 
 | Symptom | Interpretation and action |
 |---|---|
-| Low demonstrated score, low reviewed coverage | The automated observations cannot prove higher levels. Review the evidence queue; do not award a pass just for a document or filename. |
+| Low observed maturity or low demonstrated floor, low reviewed coverage | Low evidence depth may be limiting the assessment. Review the evidence queue; do not award a pass just for a document or filename. Unknown does not imply a defect. |
 | `tree` error or incomplete tree | Check authentication/public visibility and API availability. Replay retains the known/unknown distinction. Capture again into a new directory when access is restored. |
 | `ci:<workflow>` error | Check Actions read access, declared workflow filename and branch. A pending run is not a failed test; absent current-revision evidence is reported distinctly. |
 | Review stale/invalid | Verify revision map, stage evidence, pinned source links, dates, and rationale. Reassess the candidate rather than manipulating the SHA. |
-| Comparison rejected | Profile or scoring model changed. Establish a new baseline or replay both snapshots under the same policy/model. |
+| Comparison rejected | Profile, criterion identities/weights, scoring model or report compatibility changed. Establish a new baseline or replay both snapshots under the same policy/model. |
 | Output directory exists | Choose another output directory; history is intentionally not overwritten. |
 
 Live collection may succeed with incomplete evidence; a zero process exit is not a quality gate. Inspect coverage and evidence statuses in the report. Unexpected argument/file/JSON/config errors fail the command. No automatic fix, actor registration or background scheduler runs.

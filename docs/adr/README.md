@@ -5,11 +5,12 @@ ADRs capture durable choices and trade-offs. The status records owner approval, 
 | ADR | Status | Implementation |
 |---|---|---|
 | [ADR-0001 — Evidence-first diagnostics and separate axes](0001-evidence-first-scoring.md) | Accepted for v0.1; scoring portion superseded by 0002 | Capture and axes retained; original binary score retired |
-| [ADR-0002 — Strict maturity ladder](0002-strict-maturity-ladder.md) | Accepted for v0.2 | Implemented |
+| [ADR-0002 — Strict maturity ladder](0002-strict-maturity-ladder.md) | Accepted for v0.2; presentation revised by 0007 | Ladder and floor retained |
 | [ADR-0003 — Public read-only GitHub capture](0003-public-read-only-github-capture.md) | Proposed | Existing implemented boundary |
 | [ADR-0004 — Pinned snapshots and compatible replay](0004-pinned-snapshots-and-compatible-replay.md) | Proposed | Existing implemented boundary |
 | [ADR-0005 — Revision-bound operator evidence](0005-revision-bound-operator-evidence.md) | Proposed | Existing implemented review contract |
 | [ADR-0006 — Local reports and human-controlled improvement](0006-local-reports-and-human-controlled-improvement.md) | Proposed | Existing implemented boundary |
+| [ADR-0007 — Separate observed maturity and evidence coverage](0007-separate-maturity-and-evidence-coverage.md) | Proposed | Implemented in v0.3; presentation portion of 0002 superseded |
 
 ```mermaid
 flowchart TD
@@ -21,6 +22,8 @@ flowchart TD
     A2 --> A6[0006 Local reports and priorities]
     A4 --> A6
     A5 --> A6
+    A2 -->|Presentation revised by| A7[0007 Maturity and coverage]
+    A4 --> A7
 ```
 
 To add a decision, follow the [ADR procedure](../claude-code.md#adr-procedure). See [architecture](../architecture.md) for implementation boundaries.

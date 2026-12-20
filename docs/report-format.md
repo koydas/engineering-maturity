@@ -11,18 +11,28 @@ All files are written under the new output directory by the CLI. The implementat
 | `repos` | Map keyed by `owner/repo`, recording name, revision/branch/URL/description if observed, `paths`, `tree_complete`, `errors`, optional `readme`, and `ci` workflow samples |
 | `reviews` | Optional local review ledger applied by `--reviews`; copied into the derived replay snapshot |
 
-## `report.json` — schema 2
+## `report.json` — schema 3
 
 | Field | Meaning |
 |---|---|
-| `schema_version`, `scoring_model` | 2, `evidence-ladder-v2` |
+| `schema_version`, `scoring_model` | 3, `evidence-ladder-v2` (unchanged ladder and scoring semantics) |
 | `captured_at`, `profile_hash`, `revisions` | Evidence timestamp, canonical-policy identity and observed repository SHAs |
 | `axes`, `dimensions`, `repos` | Aggregations by the two axes, the axis/dimension, and repository/axis respectively |
 | `priorities`, `opportunities`, `unknowns` | Per-axis ordered level-zero, partial, and ungraded criterion records |
 | `checks` | Complete criterion records |
 | `comparison` | Optional prior-report result with `comparable` and either `reason` or axis/level changes |
 
-Aggregations include `score`, `observed_only`, `coverage`, `reviewed_coverage`, `lower_bound`, `upper_bound`, `earned`, `possible`, `unknown`. Points use the full maturity denominator; the upper bound only assigns full credit to presently unknown criteria. Percentages may be null for empty denominators. See [methodology](methodology.md#score-and-uncertainty) for formulas.
+Aggregations expose:
+
+| Field | Meaning |
+|---|---|
+| `observed_maturity` | Weighted level on graded criteria only; null when none are graded. |
+| `coverage`, `reviewed_coverage`, `verified_coverage` | Weighted graded, valid operator-reviewed and level-3-or-higher criteria respectively, divided by full weight. Not statistical confidence. |
+| `demonstrated_floor`, `upper_bound` | Full-denominator demonstrated credit and unknown-only ceiling. |
+| `score`, `observed_only`, `lower_bound` | Legacy aliases of `demonstrated_floor`, `observed_maturity`, `demonstrated_floor` respectively; meanings unchanged. |
+| `earned`, `possible`, `unknown` | Weighted level points, full possible points and points available on ungraded criteria. |
+
+Percentages may be null for empty denominators. A compatible comparison retains legacy floor/coverage changes and adds observed, reviewed and verified before/after, `newly_graded` and `newly_unknown` counts, and `common_graded` with before/after observed scores and intersection coverage on total weight. The common cohort is null-scored if empty. See [methodology](methodology.md#score-and-uncertainty) for formulas.
 
 Criterion records include `repo`, `id`, `axis`, `dimension`, `label`, `effort`, `action`, `points`, predicate `status`, `detail`, `evidence`, `level` (0–5 or null), `level_label`, `evidence_method`, `review_error`, `revisions`, `next_level`, `next_effort`, `next_action`, `impact`, `remaining_impact`, and `priority`. `impact` refers to **one next level**. `evidence_method` distinguishes `automatic`, `operator_review`, and `unverified`. Do not compute maturity from the binary predicate `status`.
 
@@ -34,4 +44,4 @@ Criterion records include `repo`, `id`, `axis`, `dimension`, `label`, `effort`, 
 
 ## Compatibility
 
-The v0.2 evaluator reads schema-1 evidence snapshots (including v0.1 capture). Report v1 scores used a different formula and cannot be compared with report v2. Legacy binary review records do not satisfy the structured v2 review ledger. A new assessment from an old snapshot must write to a new directory. Future contract changes must preserve explicit version boundaries; do not silently reinterpret old reports.
+The v0.3 evaluator reads schema-1 evidence snapshots (including v0.1 capture) and compares compatible schema-2 and schema-3 reports from their criterion records. Report v1 scores used a different formula and cannot be compared with v2 or v3. Legacy binary review records do not satisfy the structured v2 review ledger. A new assessment from an old snapshot must write to a new directory. Future contract changes must preserve explicit version boundaries; do not silently reinterpret old reports.

@@ -9,7 +9,7 @@ A portfolio can evolve during and after an audit. A change in weights, rule defi
 
 ## Decision
 
-Retain the source commit and capture timestamp in snapshot schema 1. Read its pinned tree/README. Store profile hash and scoring-model identifier in report schema 2. Permit offline replay of old evidence; compare results only when the scoring model and profile match. Write each assessment to a new local output directory rather than overwrite history.
+Retain the source commit and capture timestamp in snapshot schema 1. Read its pinned tree/README. Store profile hash and scoring-model identifier in report schema 2 (retained in schema 3 by [ADR-0007](0007-separate-maturity-and-evidence-coverage.md)). Permit offline replay of old evidence; compare results only when the scoring model and profile match. Write each assessment to a new local output directory rather than overwrite history.
 
 ## Rationale
 

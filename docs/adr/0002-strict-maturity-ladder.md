@@ -3,6 +3,8 @@
 - **Date:** 2026-12-20
 - **Status:** Accepted for v0.2; supersedes the scoring portion of [ADR-0001](0001-evidence-first-scoring.md).
 
+The presentation decision (graded-only diagnostic secondary) is superseded by [ADR-0007](0007-separate-maturity-and-evidence-coverage.md) in v0.3; the ladder, caps and demonstrated-floor formula remain in effect.
+
 ## Context
 
 The first portfolio audit yielded 97.1% system and 98% signal on graded criteria. Artifact presence earned full points and unknowns were excluded from the headline denominator. This creates a ceiling effect and confuses visible indicators with mature engineering. A reviewer needs to know which next step is justified, not just whether a file exists.

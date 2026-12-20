@@ -15,7 +15,7 @@ The runtime uses the Python standard library. The project can also be installed 
 
 | Suite | Coverage |
 |---|---|
-| [`tests/test_engine.py`](../tests/test_engine.py) | Pinned public capture, failures and incomplete evidence, relative README links, exact-revision CI, score math, path caps, prioritization, stale/invalid reviews, date/stage requirements, compatibility, HTML escaping and offline CLI output. |
+| [`tests/test_engine.py`](../tests/test_engine.py) | Pinned public capture, failures and incomplete evidence, relative README links, exact-revision CI, score math, observed maturity/coverage separation, common-cohort and v2 comparison, path caps, prioritization, stale/invalid reviews, date/stage requirements, compatibility, HTML escaping and offline CLI output. |
 | [`tests/test_documentation.py`](../tests/test_documentation.py) | ADR index/metadata, local Markdown references, CLI option coverage, canonical documentation policy markers and portable skill parity. |
 
 Run the documentation checks independently with `python -m unittest discover -s tests -p test_documentation.py -v`. These tests catch structural drift; they do not prove semantic accuracy or render Mermaid. Review diagrams against the code and preview them with a Mermaid-capable Markdown viewer when modified.

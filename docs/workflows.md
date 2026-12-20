@@ -48,4 +48,4 @@ python -m engineering_maturity --profile profiles/koydas.json \
   --previous reports/reviewed/report.json --out reports/next
 ```
 
-A new commit invalidates affected revision-bound judgments; review new evidence rather than copying old grades. The comparison reports changes in criterion levels and axis scores/coverage when compatible. A changed profile/model requires a new baseline, not a numerical delta. Never equate a coverage increase or decrease with an engineering improvement without examining the changed evidence.
+A new commit invalidates affected revision-bound judgments; review new evidence rather than copying old grades. The comparison reports changes in criterion levels and axis scores/coverage when compatible, including observed maturity on the common graded cohort and counts of newly graded/unknown criteria. A change in observed maturity alone can result from sampling different criteria rather than changed grades. A changed profile/model requires a new baseline, not a numerical delta. Never equate a coverage increase or decrease with an engineering improvement without examining the changed evidence.

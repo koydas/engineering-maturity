@@ -40,7 +40,7 @@ python -m engineering_maturity --profile profiles/koydas.json \
   --snapshot reports/first/snapshot.json --out reports/replay
 ```
 
-The comparison rejects changed profiles **and changed scoring models**. Replay a v0.1 snapshot with v0.2 to establish a fresh baseline; do not compare the binary score to the maturity score. Evidence coverage and the unresolved-evidence ceiling are shown separately.
+The comparison rejects changed profiles **and changed scoring models**. Replay a v0.1 snapshot with the current evaluator to establish a fresh baseline; do not compare the binary score to the maturity score. v0.2 reports remain compatible with v0.3 because the ladder and weights are unchanged. Comparisons include the common graded cohort so a missing observation cannot be mistaken for a technical improvement.
 
 ## Semantic review (optional, but important)
 
@@ -66,13 +66,17 @@ A new revision invalidates the earlier judgment. A binary pass is no longer acce
 
 An automatic path or README check is capped at 1 or 2; successful declared CI at the exact pinned revision earns at most 3 for **that workflow criterion**, not proof that every invariant passes. Level 4 and level 5 require explicit revision-bound operator evidence. Level 5 requires distinct dated observations at least 30 days apart. A link or filename alone cannot prove these stages.
 
-## How priorities work
+## Reading maturity and evidence (v0.3)
 
-For each axis, the **demonstrated score** is `100 × sum(weight × level) / (5 × sum(weight))`. Unknowns earn no demonstrated points but remain unverified rather than defects. It is an evidence floor, **not an estimate of actual maturity**. Coverage reports the weighted share of graded criteria; operator-reviewed coverage is shown separately. The diagnostic on graded criteria alone is not the headline score. The unknown ceiling assumes only the currently unknown criteria receive full credit; it is not a confidence interval.
+For System and Signal independently, **observed maturity** is the weighted grade on graded criteria only. It is displayed with three evidence indicators: graded coverage (breadth), operator-reviewed coverage (review depth), and level-3-or-higher coverage (verification-stage evidence). None is a statistical confidence probability. With no graded criteria, observed maturity is unknown rather than 0%.
+
+The **demonstrated floor** is `100 × sum(weight × level) / (5 × sum(weight))` over the full profile. Unknowns earn no demonstrated credit, but are not defects. The floor is stable against disappearing unknowns and remains the priority denominator. The unknown-only ceiling assumes only the currently unknown criteria receive full credit; it is not an estimate of actual maturity or a confidence interval. The observation-only headline can move when coverage changes, so always read it alongside coverage and common-graded comparison.
+
+## How priorities work
 
 The backlog separates confirmed level-0 gaps, partial maturity (next level), and unknown evidence. Rank by **one** incremental level's weighted points divided by estimated effort. Advancing beyond level 3 is treated as large effort; actual engineering ROI remains an operator decision.
 
-See [methodology](docs/methodology.md) and [ADR-0002](docs/adr/0002-strict-maturity-ladder.md).
+See [methodology](docs/methodology.md), [ADR-0002](docs/adr/0002-strict-maturity-ladder.md) and [ADR-0007](docs/adr/0007-separate-maturity-and-evidence-coverage.md).
 
 ## Documentation
 
@@ -91,7 +95,7 @@ See the [complete documentation index](docs/README.md).
 - Checks inspect pinned public GitHub trees, README content, repository descriptions and explicitly selected workflow runs. They do not execute the audited code, prove correctness, inspect private repositories, or perform a security audit.
 - A README scope marker or link is a discoverability proxy, not a validation of a claim. Cross-repository artifact rules check evidence presence, not semantic contract compatibility. Use an actual contract checker for that.
 - Workflow runs are sampled (10 per declared workflow on the default branch); only completed runs matching the pinned commit count. A historical green run never certifies the new revision.
-- No LLM judgment, production adoption telemetry, live uptime tests, or external comparative developer benchmark in v0.2.
+- No LLM judgment, production adoption telemetry, live uptime tests, or external comparative developer benchmark in v0.3.
 - The evidence capture is read-only; reports are local and ignored by Git. No issue creation or writes to audited repositories.
 
 ## Development

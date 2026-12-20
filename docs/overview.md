@@ -18,7 +18,8 @@ The operator declares the repositories, weights and criteria in a profile. GitHu
 | Two independent axes and strict 0–5 ladder | Implemented (v0.2) |
 | Graded coverage, operator-reviewed coverage and next-level priorities | Implemented (v0.2) |
 | Structured, revision-bound operator judgments and review queue | Implemented (v0.2) |
-| Comparable previous-report deltas | Implemented (v0.1; v0.2 rejects old scoring model) |
+| Observed maturity separate from demonstrated floor and evidence depth | Implemented (v0.3) |
+| Comparable previous-report deltas and common graded cohort | Implemented (v0.3; compares compatible v0.2 reports) |
 | Executable attestation of code, contract tests and benchmark results | Not implemented |
 | Automated semantic investigation using models | Not implemented |
 | Longitudinal operational telemetry, adoption or security audit | Not implemented |
@@ -30,7 +31,7 @@ Capture once. Review the confirmed gaps, partial evidence and unverified criteri
 
 ## Success criteria
 
-- A score cannot rise merely because unknown criteria disappeared from its denominator.
+- The demonstrated floor cannot rise merely because unknown criteria disappeared from a denominator. The conditional headline always shows coverage, and comparisons include the common graded cohort.
 - An artifact cannot automatically receive a mature-operation grade.
 - A reader can trace every graded criterion to its source and the method of assessment.
 - Recommendations distinguish engineering defects from missing verification and estimate only one level of recoverable points at a time.

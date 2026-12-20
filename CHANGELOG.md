@@ -5,6 +5,12 @@
 - Align documentation with the ecosystem conventions: indexed architecture records, component and operational guides, versioned report contract, documentation synchronization instructions, and portable ADR skill.
 - Add offline documentation contract checks. No scoring or capture behavior changes.
 
+## 0.3.0 — 2026-12-20
+
+- Lead with observed maturity on graded criteria while showing graded, reviewed and verification-stage coverage and the unchanged demonstrated floor.
+- Extend report schema to 3 with explicit metric fields; retain legacy score meanings and compatible schema-2 comparisons.
+- Compare common graded criteria separately from changing coverage. Keep criterion grades, evidence ladder, weights and backlog priorities unchanged.
+
 ## 0.2.0 — 2026-12-20
 
 - Replace binary passing scores with the strict evidence ladder and full weighted denominator.

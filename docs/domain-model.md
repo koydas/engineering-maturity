@@ -19,7 +19,8 @@
 - An automatic observation has `level` 0–3 or `null` for unknown. Explicit structured operator reviews may reach level 5. `status` describes the predicate/review result; `level` is the scoring input and must not be replaced with a Boolean pass.
 - Every applicable criterion has the same full, five-level denominator independent of available evidence. Unknown earns no demonstrated credit, but is not grouped with confirmed level-zero gaps.
 - A review is stale if any revision differs. An invalid review cannot upgrade the automatic grade, and a positive review cannot override a confirmed automatic predicate failure.
-- A comparison requires compatible scoring model and identical profile hash. This checks policy identity, not that all evidence sources had equal coverage.
+- Observed maturity excludes ungraded weight and is null for no graded evidence. Coverage metrics use full weight. The full-denominator demonstrated floor stays separate and drives priority points.
+- A comparison requires compatible scoring model, identical profile hash and criterion identities/weights. It measures the intersection of graded criteria separately, to expose changes in evidence coverage.
 
 ## Level transitions
 

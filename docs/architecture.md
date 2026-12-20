@@ -10,7 +10,7 @@ A local, read-only CLI with an I/O boundary at capture and deterministic evaluat
 | Collector | [`collect.py`](../engineering_maturity/collect.py) | Public repository metadata, pinned commit/tree, README and declared workflow-run sample; retain incomplete-state errors. |
 | Predicates | [`rules.py`](../engineering_maturity/rules.py) | Deterministic evidence presence, metadata, README and workflow outcomes. No network. |
 | Maturity policy | [`maturity.py`](../engineering_maturity/maturity.py) | Automatic grade caps, next evidence guidance, revision-bound review validation and review-queue template. |
-| Scoring | [`score.py`](../engineering_maturity/score.py) | Profile validation, repository/axis/dimension aggregation, priority queues and comparable deltas. |
+| Scoring | [`score.py`](../engineering_maturity/score.py) | Profile validation, repository/axis/dimension aggregation, priority queues, independent observed maturity and evidence coverage, common-cohort deltas. |
 | Presentation | [`report.py`](../engineering_maturity/report.py) | Derived local Markdown and standalone HTML from the report; presentation cannot change the verdict. |
 
 ```mermaid
@@ -29,7 +29,7 @@ flowchart TD
     Maturity --> Score
     Previous[Optional previous report] --> Compare[Comparison]
     Score --> Compare
-    Compare --> Report[Report v2]
+    Compare --> Report[Report v3]
     Report --> Output[Local Markdown and HTML]
     Report --> Queue[Review queue template]
     Snapshot --> Files[New local output directory]
@@ -49,6 +49,6 @@ flowchart TD
 
 ## Reproducibility
 
-The same snapshot and profile produce the same grade and priority rules; output paths and optional previous comparison are separate orchestration concerns. Each snapshot records the capture timestamp and repository SHA. Report schema v2 adds the scoring model identifier, profile hash, per-criterion levels and reviewed coverage. Snapshot schema v1 remains reusable. The capture itself is sequential and is not an atomic portfolio-wide GitHub snapshot.
+The same snapshot and profile produce the same grade and priority rules; output paths and optional previous comparison are separate orchestration concerns. Each snapshot records the capture timestamp and repository SHA. Report schema v3 retains the v2 scoring model identifier, profile hash and grades; adds explicit observed maturity, demonstrated floor and evidence-depth coverage fields, with v2-compatible comparisons. Snapshot schema v1 remains reusable. The capture itself is sequential and is not an atomic portfolio-wide GitHub snapshot.
 
 See [domain model](domain-model.md), [provider](github-provider.md), [report contract](report-format.md) and [ADRs](adr/README.md).

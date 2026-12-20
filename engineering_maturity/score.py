@@ -56,7 +56,13 @@ def summary(rows):
     known = possible - unknown
     pct = lambda n, d: round(100 * n / d, 1) if d else None
     reviewed = sum(r["points"] * MAX_LEVEL for r in rows if r.get("evidence_method") == "operator_review")
-    return {"score": pct(earned, possible), "observed_only": pct(earned, known),
+    observed = pct(earned, known)
+    floor = pct(earned, possible)
+    verified = sum(r["points"] * MAX_LEVEL for r in rows if r["level"] is not None and r["level"] >= 3)
+    # Legacy score remains the full-denominator floor; never relabel it as maturity.
+    return {"score": floor, "observed_only": observed,
+            "observed_maturity": observed, "demonstrated_floor": floor,
+            "verified_coverage": pct(verified, possible),
             "reviewed_coverage": pct(reviewed, possible),
             "coverage": pct(known, possible), "lower_bound": pct(earned, possible),
             "upper_bound": pct(earned + unknown, possible), "earned": earned,
@@ -126,7 +132,7 @@ def score(profile, snapshot):
         r["priority"] = round(r["impact"] / r["next_effort"], 3)
     def rank(predicate, axis):
         return sorted((r for r in rows if r["axis"] == axis and predicate(r)), key=lambda r: (-r["priority"], -r["impact"], r["repo"], r["id"]))
-    return {"schema_version": 2, "scoring_model": MODEL, "captured_at": snapshot["captured_at"], "profile_hash": profile_hash(profile),
+    return {"schema_version": 3, "scoring_model": MODEL, "captured_at": snapshot["captured_at"], "profile_hash": profile_hash(profile),
             "axes": axes, "dimensions": {a: {d: summary([r for r in rows if r["axis"] == a and r["dimension"] == d]) for d in sorted({r["dimension"] for r in rows if r["axis"] == a})} for a in AXES}, "repos": {n: {a: summary([r for r in rows if r["repo"] == n and r["axis"] == a]) for a in AXES} for n in [p["name"] for p in profile["repositories"]] + ["ecosystem"]},
             "priorities": {a: rank(lambda r: r["level"] == 0, a) for a in AXES},
             "opportunities": {a: rank(lambda r: r["level"] is not None and 0 < r["level"] < MAX_LEVEL, a) for a in AXES},
@@ -135,13 +141,31 @@ def score(profile, snapshot):
 
 
 def compare(current, previous):
-    if current.get("scoring_model") != MODEL or previous.get("scoring_model") != MODEL:
-        return {"comparable": False, "reason": "Scoring model changed; binary and maturity-ladder scores are not comparable."}
+    """Compare compatible v2/v3 reports; isolate changes on the common graded cohort."""
+    if any(r.get("schema_version") not in (2, 3) or r.get("scoring_model") != MODEL for r in (current, previous)):
+        return {"comparable": False, "reason": "Incompatible report schema or scoring model."}
     if current["profile_hash"] != previous["profile_hash"]:
         return {"comparable": False, "reason": "Profile changed; score deltas are not comparable."}
-    old = {(r["repo"], r["id"]): r["level"] for r in previous["checks"]}
-    changes = [{"repo": r["repo"], "id": r["id"], "before": old.get((r["repo"], r["id"])), "after": r["level"]}
-               for r in current["checks"] if old.get((r["repo"], r["id"])) != r["level"]]
-    return {"comparable": True, "changes": changes,
-            "axes": {a: {"score_before": previous["axes"][a]["score"], "score_after": current["axes"][a]["score"],
-                         "coverage_before": previous["axes"][a]["coverage"], "coverage_after": current["axes"][a]["coverage"]} for a in AXES}}
+    old = {(r["repo"], r["id"]): r for r in previous["checks"]}
+    new = {(r["repo"], r["id"]): r for r in current["checks"]}
+    if old.keys() != new.keys() or any((old[k]["axis"], old[k]["points"]) != (r["axis"], r["points"]) for k, r in new.items()):
+        return {"comparable": False, "reason": "Criterion identities or weights differ."}
+    changes = [{"repo": r["repo"], "id": r["id"], "before": old[k]["level"], "after": r["level"]}
+               for k, r in new.items() if old[k]["level"] != r["level"]]
+    axes = {}
+    for a in AXES:
+        keys = [k for k, r in new.items() if r["axis"] == a]
+        before, after = summary([old[k] for k in keys]), summary([new[k] for k in keys])
+        common = [k for k in keys if old[k]["level"] is not None and new[k]["level"] is not None]
+        common_before, common_after = summary([old[k] for k in common]), summary([new[k] for k in common])
+        axes[a] = {"score_before": before["score"], "score_after": after["score"],
+                   "observed_before": before["observed_maturity"], "observed_after": after["observed_maturity"],
+                   "coverage_before": before["coverage"], "coverage_after": after["coverage"],
+                   "reviewed_before": before["reviewed_coverage"], "reviewed_after": after["reviewed_coverage"],
+                   "verified_before": before["verified_coverage"], "verified_after": after["verified_coverage"],
+                   "common_graded": {"before": common_before["observed_maturity"],
+                                     "after": common_after["observed_maturity"],
+                                     "coverage": round(100 * common_after["possible"] / after["possible"], 1) if after["possible"] else None},
+                   "newly_graded": sum(old[k]["level"] is None and new[k]["level"] is not None for k in keys),
+                   "newly_unknown": sum(old[k]["level"] is not None and new[k]["level"] is None for k in keys)}
+    return {"comparable": True, "changes": changes, "axes": axes}

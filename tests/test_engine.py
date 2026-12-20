@@ -7,7 +7,7 @@ from pathlib import Path
 from engineering_maturity.collect import capture_repo, CollectionError
 from engineering_maturity.rules import artifacts, readme_check, ci_check
 from engineering_maturity.score import score, compare, summary
-from engineering_maturity.report import dashboard
+from engineering_maturity.report import dashboard, markdown, score_text
 from engineering_maturity.__main__ import main
 
 URL = 'https://github.com/example/demo'
@@ -68,6 +68,81 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(s['coverage'],75)
         self.assertEqual(s['lower_bound'],30)
         self.assertEqual(s['upper_bound'],55)
+
+    def test_observed_maturity_and_evidence_depth_are_distinct(self):
+        rows = [{'points':2,'level':3,'evidence_method':'automatic'},
+                {'points':1,'level':0,'evidence_method':'operator_review'},
+                {'points':1,'level':None,'evidence_method':'unverified'}]
+        s = summary(rows)
+        self.assertEqual(s['observed_maturity'], 40)
+        self.assertEqual(s['demonstrated_floor'], 30)
+        self.assertEqual(s['verified_coverage'], 50)
+        self.assertEqual(s['reviewed_coverage'], 25)
+        self.assertEqual(s['score'], s['demonstrated_floor'])
+        self.assertEqual(s['observed_only'], s['observed_maturity'])
+        unknown = summary([rows[-1]])
+        self.assertIsNone(unknown['observed_maturity'])
+        self.assertEqual(unknown['demonstrated_floor'], 0)
+        self.assertEqual(unknown['coverage'], 0)
+        self.assertEqual(summary([rows[1]])['observed_maturity'], 0)
+        self.assertIsNone(summary([])['demonstrated_floor'])
+
+    def test_comparison_controls_for_changed_graded_cohort(self):
+        p=copy.deepcopy(PROFILE)
+        p['rules']=[dict(RULE,id='stable',artifact_level=2),
+                    dict(RULE,id='weak',groups=[['missing']]),
+                    dict(RULE,id='strong',groups=[['src/other.py']],artifact_level=2)]
+        a=copy.deepcopy(SNAP); b=copy.deepcopy(SNAP)
+        a['repos'][REPO['name']]['tree_complete']=True
+        previous=score(p,a)
+        # Replace known zero grades with unknown while retaining the stable 2/5.
+        b['repos'][REPO['name']]['tree_complete']=False
+        current=score(p,b)
+        d=compare(current,previous)['axes']['system']
+        self.assertGreater(d['observed_after'],d['observed_before'])
+        self.assertEqual(d['score_before'],d['score_after'])
+        self.assertEqual(d['common_graded']['before'],d['common_graded']['after'])
+        self.assertEqual(d['newly_unknown'],2)
+        self.assertEqual(d['newly_graded'],0)
+        self.assertEqual(d['common_graded']['coverage'],33.3)
+        # No common graded criterion is not a zero score.
+        no_overlap=copy.deepcopy(current)
+        for row in no_overlap['checks']: row['level']=None
+        self.assertIsNone(compare(no_overlap,previous)['axes']['system']['common_graded']['after'])
+
+    def test_same_coverage_can_hide_changed_cohort(self):
+        p=copy.deepcopy(PROFILE)
+        p['rules']=[dict(RULE,id='stable',artifact_level=2),
+                    dict(RULE,id='first',groups=[['src/main.py']],artifact_level=1),
+                    dict(RULE,id='second',groups=[['src/other.py']],artifact_level=2)]
+        a=copy.deepcopy(SNAP); b=copy.deepcopy(SNAP)
+        a['repos'][REPO['name']]['tree_complete']=False
+        b['repos'][REPO['name']]['tree_complete']=False
+        b['repos'][REPO['name']]['paths']=['tests/test_main.py','src/other.py']
+        d=compare(score(p,b),score(p,a))['axes']['system']
+        self.assertEqual(d['coverage_before'],d['coverage_after'])
+        self.assertGreater(d['observed_after'],d['observed_before'])
+        self.assertEqual(d['common_graded']['before'],d['common_graded']['after'])
+        self.assertEqual(d['newly_unknown'],1)
+        self.assertEqual(d['newly_graded'],1)
+
+    def test_v2_report_compatibility_and_rendering(self):
+        current=score(PROFILE,SNAP)
+        previous=copy.deepcopy(current); previous['schema_version']=2
+        for s in previous['axes'].values():
+            for k in ('observed_maturity','demonstrated_floor','verified_coverage'): s.pop(k)
+        c=compare(current,previous)
+        self.assertTrue(c['comparable'])
+        self.assertEqual(c['axes']['system']['observed_before'],20)
+        self.assertEqual(c['axes']['system']['common_graded']['coverage'],100)
+        current['comparison']=c
+        for rendered in (dashboard(current), markdown(current)):
+            self.assertIn('Common graded criteria', rendered)
+            self.assertIn('demonstrated floor', rendered.lower())
+            self.assertIn('observed', rendered.lower())
+        self.assertIn('— observed',score_text(current['axes']['signal']))
+        self.assertIn('No graded criteria.',dashboard(current))
+        self.assertNotIn('value="None"',dashboard(current))
 
     def test_effort_and_weight_prioritization(self):
         p=copy.deepcopy(PROFILE)

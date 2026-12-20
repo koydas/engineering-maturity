@@ -1,6 +1,6 @@
 # Methodology — strict evidence ladder v2
 
-## Two independent decisions
+## Two independent axes
 
 System measures demonstrated engineering mechanisms. Signal measures demonstrated communication and discoverability of the engineering work. Improving a README cannot repair a failed invariant. Neither axis claims to measure the developer's rank.
 
@@ -21,12 +21,16 @@ Automatic predicates award limited evidence credit: path checks default to level
 
 For criterion weight `w` (repository weight × rule weight) and level `l` in [0,5]:
 
-- **Demonstrated score:** `100 × Σ(w × l) / (5 × Σw)`, treating ungraded criteria as zero demonstrated credit, never as defects.
-- **Graded coverage:** `100 × Σw_graded / Σw`. Operator-reviewed coverage is separate.
-- **Graded-only diagnostic:** `100 × Σ(w × l) / (5 × Σw_graded)`; null if none. Not the headline score.
-- **Unresolved-evidence ceiling:** demonstrated score plus the maximum credit for currently ungraded criteria only. It is not an upper bound on potential future improvements and not a statistical confidence interval.
+- **Observed maturity (headline):** `100 × Σ(w × l) / (5 × Σw_graded)`; null if none. This describes graded criteria only, including confirmed level-zero gaps, not actual unknown maturity.
+- **Graded coverage:** `100 × Σw_graded / Σw`. Indicates the breadth of observations.
+- **Operator-reviewed coverage:** `100 × Σw_reviewed / Σw`. Indicates the share with valid revision-bound judgments, not independent certification.
+- **Verified-or-higher coverage:** `100 × Σw_level≥3 / Σw`. Indicates evidence graded at verification stage or higher, not verification of every feature.
+- **Demonstrated floor:** `100 × Σ(w × l) / (5 × Σw)`, treating ungraded criteria as zero demonstrated credit, never as defects. The denominator is unchanged from v0.2.
+- **Unknown-only ceiling:** demonstrated floor plus the maximum credit for currently ungraded criteria only. It is not an upper bound on potential future improvements and not a statistical confidence interval.
 
-A low demonstrated score with little semantic review is not proof of low maturity. It describes how much evidence the selected profile has established. The policy deliberately refuses to give full credit to structural metadata. Scores are not calibrated percentiles or interchangeable with v0.1 binary scores. Profile/model changes invalidate comparisons.
+All coverage percentages use the full applicable weight, and are null when that weight is zero. Coverage indicators are evidence diagnostics, not statistical confidence. A high observed maturity on low coverage can be misleading. Compare grades on the same weighted cohort of criteria graded at both dates; when no common grade exists, that comparison is null. A coverage shift can raise or lower the headline without an engineering change.
+
+A low demonstrated score with little semantic review is not proof of low maturity. It describes how much evidence the selected profile has established. The policy deliberately refuses to give full credit to structural metadata. Scores are not calibrated percentiles or interchangeable with v0.1 binary scores. Profile/model changes invalidate comparisons. v0.3 changes presentation and adds a common-cohort diagnostic, not the ladder, prior demonstrated score or priorities; schema-2 reports remain comparable.
 
 ## Priorities
 
