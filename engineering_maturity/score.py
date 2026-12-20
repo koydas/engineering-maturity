@@ -78,12 +78,12 @@ def cross_evaluate(rule, repos):
                   [url for p in parts for url in p["evidence"]])
 
 
-def row_for(name, rule, weight, outcome, revisions, repo_urls, record=None, captured_at=None):
+def row_for(name, rule, weight, outcome, revisions, repo_urls, record=None, captured_at=None, paths=None):
     level = auto_level(rule, outcome["status"])
     method = "automatic" if level is not None else "unverified"
     review_error = None
     if record is not None or rule["kind"] == "review":
-        review_error = validate_review(record, revisions, repo_urls, captured_at)
+        review_error = validate_review(record, revisions, repo_urls, captured_at, paths)
         if review_error is None and outcome["status"] == "gap" and record["level"] > 0:
             review_error = "A positive review cannot override a confirmed predicate failure at this revision."
         if review_error is None:
@@ -147,12 +147,13 @@ def score(profile, snapshot):
             repo = repos.get(name, {})
             outcome = result("unknown", "Operator review required.") if rule["kind"] == "review" else evaluate(rule, repo, project)
             rows.append(row_for(name, rule, project.get("weight", 1), outcome, {name: repo.get("sha")},
-                                [repo["url"]] if repo.get("url") else [], reviews.get(f"{name}:{rule['id']}"), snapshot["captured_at"]))
+                                [repo["url"]] if repo.get("url") else [], reviews.get(f"{name}:{rule['id']}"), snapshot["captured_at"], {name: set(repo.get("paths", []))}))
     for rule in profile.get("cross_repo_rules", []):
         sources = {n: repos.get(n, {}) for n in rule["requires"]}
         rows.append(row_for("ecosystem", {**rule, "kind": "cross_repo"}, 1, cross_evaluate(rule, repos),
                             {n: r.get("sha") for n, r in sources.items()}, [r["url"] for r in sources.values() if r.get("url")],
-                            reviews.get(f"ecosystem:{rule['id']}"), snapshot["captured_at"]))
+                            reviews.get(f"ecosystem:{rule['id']}"), snapshot["captured_at"],
+                            {n: set(r.get("paths", [])) for n, r in sources.items()}))
     reviewed, rejected = reviewed_findings(snapshot, rows)
     apply_grade_caps(rows, reviewed)
     axes = {axis: summary([r for r in rows if r["axis"] == axis]) for axis in AXES}

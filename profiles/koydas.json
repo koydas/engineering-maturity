@@ -13,8 +13,9 @@
       "kind": "paths",
       "groups": [
         [
-          "docs/adr/*.md",
-          "docs/decisions/*.md",
+          "docs/adr/[0-9]*.md",
+          "docs/adr/ADR-*.md",
+          "docs/decisions/[0-9]*.md",
           "patterns/*/README.md",
           "docs/architecture.md"
         ]
@@ -38,7 +39,6 @@
           "**/test_*.py",
           "**/*.test.*",
           "**/*.spec.*",
-          "**/testing.md",
           "**/test*.sh",
           "**/validate.yml"
         ]

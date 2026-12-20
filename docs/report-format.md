@@ -15,7 +15,7 @@ All files are written under the new output directory by the CLI. The implementat
 
 | Field | Meaning |
 |---|---|
-| `schema_version`, `scoring_model` | 4, `evidence-ladder-v2` (unchanged ladder and scoring semantics) |
+| `schema_version`, `scoring_model` | 4, `evidence-ladder-v3` (same ladder and weights as v2; stricter predicates, so v2 reports are not comparable) |
 | `captured_at`, `profile_hash`, `revisions` | Evidence timestamp, canonical-policy identity and observed repository SHAs |
 | `axes`, `dimensions`, `repos` | Aggregations by the two axes, the axis/dimension, and repository/axis respectively |
 | `priorities`, `opportunities`, `unknowns` | Per-axis ordered level-zero, partial, and ungraded criterion records |

@@ -1,8 +1,8 @@
 """Strict maturity rubric. Automatic predicates prove at most what they observe."""
 from datetime import date
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
-MODEL = "evidence-ladder-v2"
+MODEL = "evidence-ladder-v3"
 MAX_LEVEL = 5
 LEVELS = ("Absent", "Documented", "Implemented", "Verified", "Live validated", "Sustained")
 SYSTEM_NEXT = (
@@ -49,7 +49,7 @@ def evidence_url(value, repo_urls):
     return u.scheme == "https" and u.netloc == "github.com" and any(value.startswith(base + "/") for base in repo_urls)
 
 
-def validate_review(record, revisions, repo_urls, captured_at=None):
+def validate_review(record, revisions, repo_urls, captured_at=None, paths=None):
     """Require a cumulative, explicit human judgement pinned to every relevant revision."""
     if not isinstance(record, dict) or not revisions or not all(revisions.values()) or record.get("revisions") != revisions:
         return "No current revision-bound review."
@@ -68,9 +68,14 @@ def validate_review(record, revisions, repo_urls, captured_at=None):
     if not required <= {i["stage"] for i in items}:
         return "Evidence must cover every stage claimed, including lower stages."
     if level >= 2:
-        pins = [f"https://github.com/{name}/blob/{sha}/" for name, sha in revisions.items()]
-        if not all(any(i["stage"] == 2 and i["url"].startswith(pin) for i in items) for pin in pins):
-            return "Implementation evidence must link to a pinned source file for each reviewed repository."
+        pins = {name: f"https://github.com/{name}/blob/{sha}/" for name, sha in revisions.items()}
+        def pinned_file(name, pin, url):
+            if not url.startswith(pin):
+                return False
+            # A path that does not exist in the captured tree is not implementation evidence.
+            return paths is None or unquote(urlsplit(url).path[len(urlsplit(pin).path):]) in paths.get(name, ())
+        if not all(any(i["stage"] == 2 and pinned_file(name, pin, i["url"]) for i in items) for name, pin in pins.items()):
+            return "Implementation evidence must link to a captured source file at the pinned revision for each reviewed repository."
     if level >= 4:
         try:
             dated = [date.fromisoformat(i["observed_at"]) for i in items if i["stage"] in (4, 5)]

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-20
+
+- Scoring model `evidence-ladder-v3`: predicates only get stricter; no score can rise relative to v2 on the same snapshot. Reports of model v2 are rejected by `--previous`.
+- `readme_scope` requires a scope/limitation heading or label, not a word in prose.
+- Level-2 review evidence must resolve to a captured path at the pinned revision; otherwise the review is invalid and earns nothing.
+- A missing run at pinned HEAD is graded 0 and reported as a P1 investigation with its ambiguous causes; no older run substitutes.
+- Bundled profiles: an ADR index or `testing.md` no longer satisfies architecture or test criteria.
+
+## Pre-0.5 unreleased
+
 - Align documentation with the ecosystem conventions: indexed architecture records, component and operational guides, versioned report contract, documentation synchronization instructions, and portable ADR skill.
 - Add offline documentation contract checks. No scoring or capture behavior changes.
 

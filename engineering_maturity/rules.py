@@ -42,8 +42,10 @@ def readme_check(repo, kind):
         found = found or bool(re.search(r"(?im)^\s*(?:git clone|python -m|pip install|npm (?:ci|install|run)|docker (?:compose|run)|go run)\b", content))
         detail = "Navigation to usage/setup or runnable command marker; instructions are not executed."
     elif kind == "readme_scope":
-        found = bool(re.search(r"(?i)\b(status|limitations?|assumptions?|non-goals?|not implemented|experimental|prototype|design only|reference implementations?|not a framework)\b", content))
-        detail = "Scope/limitation marker; accuracy is not independently verified."
+        words = r"(status|limitations?|assumptions?|non-goals?|not implemented|experimental|prototype|design only|reference implementations?|not a framework)"
+        # A heading or a leading label; the word "status" inside prose (HTTP status) is not a scope statement.
+        found = bool(re.search(rf"(?im)^(?:#{{1,4}}\s+.*\b{words}\b|\s*[-*]?\s*\**{words}\**\s*:)", content))
+        detail = "Scope/limitation heading or label; accuracy is not independently verified."
     elif kind == "readme_evidence":
         paths = set(repo.get("paths", []))
         found_paths = set()
@@ -95,7 +97,7 @@ def ci_check(repo, workflows):
         elif current:
             unknown.append(f"{workflow}: HEAD run pending")
         else:
-            gaps.append(f"{workflow}: no completed run at pinned HEAD in the sampled history")
+            gaps.append(f"{workflow}: no completed run at pinned HEAD in the sampled history (graded 0: a path-filtered or never-triggered workflow is indistinguishable from an absent one without the run on HEAD)")
     if gaps:
         return result("gap", "; ".join(gaps + unknown), evidence)
     if unknown:

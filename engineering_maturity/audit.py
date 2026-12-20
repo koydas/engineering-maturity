@@ -47,6 +47,11 @@ def ci_items(row, repo, workflows):
                                 "Inspect the failed job logs; isolate the failing assertion or infrastructure cause and correct it.",
                                 "Reproduce the failure, retain the diagnosis and a successful rerun at the corrected revision.",
                                 [run["html_url"]] if run.get("html_url") else evidence))
+        elif not completed and not runs:
+            outputs.append(item(row, "verification", "P1", f"{workflow}: no run at pinned HEAD among the 10 sampled default-branch runs; graded 0 (no credit, lowers observed maturity). Causes not distinguished: path-filtered trigger, workflow never run on this commit, or HEAD outside the sample.",
+                                "No gate result exists for the current revision; a regression merged at HEAD would not have been caught by this workflow.",
+                                "Check the workflow's trigger filters and run history. If the gate is path-filtered, run it on HEAD (workflow_dispatch) or add an unfiltered quality job; do not mark this satisfied from an older run.",
+                                "A completed run of the declared workflow exists at the pinned HEAD and succeeded, or its failure is recorded.", evidence))
         elif not completed or completed[0].get("conclusion") != "success":
             outputs.append(item(row, "verification", "P1", f"{workflow}: no qualifying successful completed run observed at pinned HEAD.",
                                 "Current revision quality is unverified; not evidence of a source-code failure.",

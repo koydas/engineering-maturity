@@ -1,4 +1,4 @@
-# Methodology — strict evidence ladder v2
+# Methodology — strict evidence ladder v3
 
 ## Two independent axes
 
@@ -30,7 +30,7 @@ For criterion weight `w` (repository weight × rule weight) and level `l` in [0,
 
 All coverage percentages use the full applicable weight, and are null when that weight is zero. Coverage indicators are evidence diagnostics, not statistical confidence. A high observed maturity on low coverage can be misleading. Compare grades on the same weighted cohort of criteria graded at both dates; when no common grade exists, that comparison is null. A coverage shift can raise or lower the conditional observed diagnostic without an engineering change.
 
-A low demonstrated score with little semantic review is not proof of low maturity. It describes how much evidence the selected profile has established. The policy deliberately refuses to give full credit to structural metadata. Scores are not calibrated percentiles or interchangeable with v0.1 binary scores. Profile/model changes invalidate comparisons. v0.3 changes presentation and adds a common-cohort diagnostic, not the ladder, prior demonstrated score or priorities; schema-2 reports remain comparable.
+A low demonstrated score with little semantic review is not proof of low maturity. It describes how much evidence the selected profile has established. The policy deliberately refuses to give full credit to structural metadata. Scores are not calibrated percentiles or interchangeable with v0.1 binary scores. Profile/model changes invalidate comparisons. v0.3 changes presentation and adds a common-cohort diagnostic, not the ladder, prior demonstrated score or priorities. v0.5 (model v3) tightens predicates only (see below); it can lower a score and never raises one, so v2-model reports are rejected by `--previous`: replay the old snapshot with the current evaluator to rebase.
 
 ## Priorities
 
@@ -43,6 +43,15 @@ Each level is a separate improvement step. Rank confirmed gaps, partially demons
 A review may be attached to any rule, including ecosystem rules. `revisions` maps every involved public repository to its captured SHA. `level`, `reviewer`, `rationale` and `evidence` are required. Each evidence entry provides `stage`, `url` in the reviewed repository, and `detail`; all stages from 1 through the claimed level must be represented (stage 0 for a confirmed missing criterion). Stage 2 requires pinned source evidence for each reviewed repository. Stage 4 requires a dated real-execution observation. Stage 5 requires at least two distinct dated evidence URLs, at least 30 days apart. Execution dates cannot postdate the snapshot. See `profiles/reviews.example.json`.
 
 Review judgments can elevate or lower a confirmed partial level, but a positive judgment cannot override a confirmed automatic predicate failure. An invalid or stale review cannot upgrade a result. These schema checks establish attribution and evidence structure, not truth or independent certification; reviewers must inspect the linked evidence and explain the observed outcome. A bare binary pass is invalid. Local snapshots remain replayable; old review records require migration to the structured format. Keep private notes outside Git.
+
+## Reliability rules (model v3)
+
+Missing evidence never earns credit and never leaves the demonstrated floor higher than the evidence supports; these rules only remove credit that earlier predicates could grant without proof.
+
+- `readme_scope` needs a scope/limitation heading or a leading label (`Status:`, `**Limitations**:`); the same word inside prose no longer counts.
+- A review's level-2 implementation evidence must be a file that exists in the captured tree at the pinned SHA; a plausible URL to a missing path invalidates the review (level reverts to unknown, no credit).
+- A completed-run gap at HEAD is reported as such: no run among the 10 sampled default-branch runs is graded 0 and listed as a P1 investigation stating that a path-filtered trigger, a never-run commit and a sampling miss are not distinguished. An older green run is never accepted in its place.
+- Bundled profiles no longer treat an ADR index (`docs/adr/README.md`) or a `testing.md` document as architecture-decision or test artifacts.
 
 ## Boundaries
 

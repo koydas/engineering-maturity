@@ -72,6 +72,10 @@ For System and Signal independently, secondary **observed maturity** is the weig
 
 The primary **demonstrated floor** is `100 × sum(weight × level) / (5 × sum(weight))` over the full profile. Unknowns earn no demonstrated credit, but are not defects. The floor is stable against disappearing unknowns and remains the priority denominator. The unknown-only ceiling assumes only the currently unknown criteria receive full credit; it is not an estimate of actual maturity or a confidence interval. The observation-only diagnostic can move when coverage changes, so always read it alongside coverage and common-graded comparison.
 
+## Reliability rules (v0.5)
+
+Model v3 only removes credit that could be granted without proof (scope words in prose, review evidence pointing at paths absent from the pinned tree, ADR index or `testing.md` counted as artifacts). Missing evidence keeps zero credit; v2 reports cannot be compared. See [methodology](docs/methodology.md#reliability-rules-model-v3).
+
 ## Risk-based audit (v0.4)
 
 The primary work backlog separates observed failures and missing controls, risks requiring verification, and improvements. Every item identifies an observation, consequence, specific action and acceptance criteria. Severity is consequence-based; score gain does not set remediation priority. Use a local revision-bound findings ledger to record actual code review defects and cap grades at the supported level (0 for a proven absent protection). Unknown evidence remains unknown. See [the audit procedure](docs/audit.md).

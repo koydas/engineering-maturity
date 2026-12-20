@@ -270,3 +270,46 @@ class CollectorTests(unittest.TestCase):
         self.assertFalse(r['tree_complete']);self.assertIn('tree',r['errors'])
 
 if __name__=='__main__':unittest.main()
+
+
+class ReliabilityTests(unittest.TestCase):
+    def test_scope_word_in_prose_gives_no_credit(self):
+        repo = dict(REPO, readme={'path': 'README.md', 'text': 'Returns an HTTP status code. Not implemented yet in prose.'})
+        self.assertEqual(readme_check(repo, 'readme_scope')['status'], 'gap')
+        for text in ('## Current limitations\nx', '**Status:** experimental', '- Limitations: none known'):
+            self.assertEqual(readme_check(dict(REPO, readme={'path': 'README.md', 'text': text}), 'readme_scope')['status'], 'pass', text)
+
+    def test_review_implementation_evidence_must_exist_in_captured_tree(self):
+        p = copy.deepcopy(PROFILE); p['rules'] = [dict(RULE, id='semantic', kind='review')]
+        s = copy.deepcopy(SNAP); pin = URL + '/blob/' + REPO['sha'] + '/'
+        def review(src):
+            return {'revisions': {REPO['name']: REPO['sha']}, 'level': 2, 'reviewer': 'operator', 'rationale': 'read it',
+                    'evidence': [{'stage': 1, 'url': pin + 'README.md', 'detail': 'docs'}, {'stage': 2, 'url': pin + src, 'detail': 'source'}]}
+        s['reviews'] = {f"{REPO['name']}:semantic": review('src/ghost.py')}
+        invalid = score(p, s)['checks'][0]
+        self.assertIsNone(invalid['level']); self.assertIn('captured source file', invalid['review_error'])
+        s['reviews'][f"{REPO['name']}:semantic"] = review('src/main.py')
+        self.assertEqual(score(p, s)['checks'][0]['level'], 2)
+
+    def test_adr_index_and_testing_doc_do_not_satisfy_bundled_profile(self):
+        profile = json.loads((Path(__file__).parent.parent / 'profiles' / 'koydas.json').read_text())
+        rules = {r['id']: r for r in profile['rules']}
+        repo = dict(REPO, paths=['docs/adr/README.md', 'docs/testing.md'])
+        for rule_id in ('arch-decisions', 'test-artifacts'):
+            self.assertEqual(artifacts(repo, rules[rule_id]['groups'])['status'], 'gap', rule_id)
+        repo['paths'] += ['docs/adr/0001-x.md', 'docs/adr/ADR-002-y.md']
+        self.assertEqual(artifacts(repo, rules['arch-decisions']['groups'])['status'], 'pass')
+
+    def test_no_run_at_head_is_graded_zero_and_audited(self):
+        old = {'head_sha': 'old', 'head_branch': 'main', 'status': 'completed', 'conclusion': 'success'}
+        p = copy.deepcopy(PROFILE); p['rules'] = [dict(RULE, kind='ci', dimension='reliability')]
+        s = copy.deepcopy(SNAP); s['repos'][REPO['name']]['ci'] = {'ci.yml': [old]}
+        r = score(p, s)
+        self.assertEqual(r['checks'][0]['level'], 0)
+        self.assertEqual(r['axes']['system']['demonstrated_floor'], 0)
+        entry = r['audit']['investigations'][0]
+        self.assertIn('graded 0', entry['observation']); self.assertEqual(entry['priority'], 'P1')
+
+    def test_v2_reports_are_not_comparable(self):
+        r = score(PROFILE, SNAP)
+        self.assertFalse(compare(r, dict(r, scoring_model='evidence-ladder-v2'))['comparable'])
