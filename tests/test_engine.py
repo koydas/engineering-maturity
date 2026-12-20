@@ -54,26 +54,28 @@ class EvidenceTests(unittest.TestCase):
 
     def test_missing_and_unknown_distinct(self):
         r = score(PROFILE,SNAP)
-        self.assertEqual(r['axes']['system']['score'],100)
-        self.assertEqual(r['axes']['signal']['score'],None)
+        self.assertEqual(r['axes']['system']['score'],20)
+        self.assertEqual(r['axes']['signal']['score'],0)
         self.assertEqual(r['axes']['signal']['coverage'],0)
         self.assertEqual(r['axes']['signal']['upper_bound'],100)
         self.assertEqual(r['priorities']['signal'],[])
         self.assertEqual(len(r['unknowns']['signal']),1)
 
     def test_uncertainty_math(self):
-        s = summary([{'points':2,'status':'pass'},{'points':1,'status':'gap'},{'points':1,'status':'unknown'}])
-        self.assertEqual(s['score'],66.7)
+        s = summary([{'points':2,'level':3},{'points':1,'level':0},{'points':1,'level':None}])
+        self.assertEqual(s['score'],30)
+        self.assertEqual(s['observed_only'],40)
         self.assertEqual(s['coverage'],75)
-        self.assertEqual(s['lower_bound'],50)
-        self.assertEqual(s['upper_bound'],75)
+        self.assertEqual(s['lower_bound'],30)
+        self.assertEqual(s['upper_bound'],55)
 
     def test_effort_and_weight_prioritization(self):
         p=copy.deepcopy(PROFILE)
         p['rules']=[dict(RULE,id='slow',groups=[['missing']],effort=3),dict(RULE,id='fast',groups=[['missing']],effort=1)]
         r=score(p,SNAP)
         self.assertEqual([x['id'] for x in r['priorities']['system']],['fast','slow'])
-        self.assertEqual(r['priorities']['system'][0]['impact'],50)
+        self.assertEqual(r['priorities']['system'][0]['impact'],10)
+        self.assertEqual(r['priorities']['system'][0]['remaining_impact'],50)
 
     def test_compare_rejects_changed_profile(self):
         r=score(PROFILE,SNAP)
@@ -91,10 +93,62 @@ class EvidenceTests(unittest.TestCase):
         p=copy.deepcopy(PROFILE);p['rules'].append(dict(RULE,id='semantic',kind='review'))
         s=copy.deepcopy(SNAP)
         self.assertEqual(next(r for r in score(p,s)['checks'] if r['id']=='semantic')['status'],'unknown')
-        s['reviews']={f"{REPO['name']}:semantic":{'revision':REPO['sha'],'status':'gap','reviewer':'operator','rationale':'Missing invariant','evidence':[URL+'/blob/'+REPO['sha']+'/src/main.py']}}
+        s['reviews']={f"{REPO['name']}:semantic":{'revisions':{REPO['name']:REPO['sha']},'level':0,'reviewer':'operator','rationale':'Missing invariant','evidence':[{'stage':0,'url':URL+'/blob/'+REPO['sha']+'/src/main.py','detail':'missing boundary'}]}}
         self.assertEqual(next(r for r in score(p,s)['checks'] if r['id']=='semantic')['status'],'gap')
-        s['reviews'][f"{REPO['name']}:semantic"]['revision']='stale'
+        s['reviews'][f"{REPO['name']}:semantic"]['revisions'][REPO['name']]='stale'
         self.assertEqual(next(r for r in score(p,s)['checks'] if r['id']=='semantic')['status'],'unknown')
+
+    def test_no_inflation_by_missing_criteria(self):
+        p=copy.deepcopy(PROFILE);p['rules']=[dict(RULE, artifact_level=2),dict(RULE,id='unobserved',kind='review')]
+        r=score(p,SNAP)
+        self.assertEqual(r['axes']['system']['score'],20)
+        self.assertEqual(r['axes']['system']['observed_only'],40)
+        self.assertEqual(r['axes']['system']['coverage'],50)
+        self.assertEqual(r['opportunities']['system'][0]['level'],2)
+        self.assertEqual(r['opportunities']['system'][0]['next_level'],3)
+        self.assertEqual(len(r['unknowns']['system']),1)
+
+    def test_automatic_caps_and_v1_comparison(self):
+        p=copy.deepcopy(PROFILE);p['rules']=[dict(RULE,artifact_level=3)]
+        with self.assertRaises(ValueError):score(p,SNAP)
+        p['rules']=[dict(RULE,kind='ci')]
+        s=copy.deepcopy(SNAP);s['repos'][REPO['name']]['ci']={'ci.yml':[{'head_sha':REPO['sha'],'head_branch':'main','status':'completed','conclusion':'success'}]}
+        r=score(p,s)
+        self.assertEqual(r['axes']['system']['score'],60)
+        self.assertEqual(r['checks'][0]['level'],3)
+        old=dict(r,scoring_model='binary')
+        self.assertFalse(compare(r,old)['comparable'])
+
+    def test_review_ladder_requires_cumulative_dated_evidence(self):
+        p=copy.deepcopy(PROFILE);p['rules']=[dict(RULE,id='semantic',kind='review')]
+        s=copy.deepcopy(SNAP);key=f"{REPO['name']}:semantic"
+        def item(stage, url, when=None):
+            return dict(stage=stage,url=url,detail='specific observation',**({'observed_at':when} if when else {}))
+        review={'revisions':{REPO['name']:REPO['sha']},'level':5,'reviewer':'operator','rationale':'evidence reviewed','evidence':[
+            item(1,URL+'/blob/'+REPO['sha']+'/README.md'),item(2,URL+'/blob/'+REPO['sha']+'/src/main.py'),item(3,URL+'/actions/runs/3'),
+            item(4,URL+'/actions/runs/4','2026-11-01'),item(5,URL+'/actions/runs/4','2026-11-01'),item(5,URL+'/actions/runs/5','2026-11-02')]}
+        s['reviews']={key:review}
+        self.assertIsNone(score(p,s)['checks'][0]['level'])
+        review['evidence'][-1]['observed_at']='2026-12-01'
+        r=score(p,s);self.assertEqual(r['checks'][0]['level'],5);self.assertEqual(r['axes']['system']['score'],100)
+        self.assertEqual(r['axes']['system']['reviewed_coverage'],100)
+        review['evidence'].pop(2)
+        self.assertIsNone(score(p,s)['checks'][0]['level'])
+
+    def test_review_rejects_legacy_pass_and_unpinned_implementation(self):
+        p=copy.deepcopy(PROFILE);p['rules']=[dict(RULE,id='semantic',kind='review')]
+        s=copy.deepcopy(SNAP);key=f"{REPO['name']}:semantic"
+        s['reviews']={key:{'revision':REPO['sha'],'status':'pass'}}
+        self.assertIsNone(score(p,s)['checks'][0]['level'])
+        s['reviews'][key]={'revisions':{REPO['name']:REPO['sha']},'level':2,'reviewer':'operator','rationale':'test','evidence':[
+            {'stage':1,'url':URL+'/blob/main/README.md','detail':'docs'}, {'stage':2,'url':URL+'/blob/main/src/main.py','detail':'source'}]}
+        self.assertIsNone(score(p,s)['checks'][0]['level'])
+
+    def test_review_cannot_turn_confirmed_failure_into_pass(self):
+        p=copy.deepcopy(PROFILE);p['rules']=[dict(RULE,groups=[['absent.py']])]
+        s=copy.deepcopy(SNAP);s['reviews']={f"{REPO['name']}:test":{'revisions':{REPO['name']:REPO['sha']},'level':1,'reviewer':'operator','rationale':'assertion','evidence':[{'stage':1,'url':URL+'/blob/'+REPO['sha']+'/README.md','detail':'claimed'}]}}
+        r=score(p,s);self.assertEqual(r['checks'][0]['level'],0)
+        self.assertIn('cannot override',r['checks'][0]['review_error'])
 
     def test_directory_readme_link_resolves(self):
         repo=dict(REPO,paths=REPO['paths']+['docs/guide/README.md'],readme={'path':'README.md','text':'[guide](./docs/guide/) [source](src/main.py)'})
@@ -112,7 +166,10 @@ class EvidenceTests(unittest.TestCase):
             p.write_text(json.dumps(PROFILE));s.write_text(json.dumps(SNAP))
             args=['--profile',str(p),'--snapshot',str(s),'--out',str(out)]
             self.assertEqual(main(args),0)
-            self.assertEqual({x.name for x in out.iterdir()},{'index.html','report.md','report.json','snapshot.json'})
+            self.assertEqual({x.name for x in out.iterdir()},{'index.html','report.md','report.json','snapshot.json','review-queue.json'})
+            queue=json.loads((out/'review-queue.json').read_text())
+            self.assertIsNone(queue[f"{REPO['name']}:test"]['level'])
+            self.assertEqual(queue[f"{REPO['name']}:test"]['current_level'],1)
             with self.assertRaises(FileExistsError):main(args)
 
 

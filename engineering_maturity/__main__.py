@@ -5,6 +5,7 @@ from pathlib import Path
 from .collect import capture
 from .report import dashboard, markdown, score_text
 from .score import compare, score, validate_profile
+from .maturity import review_queue
 
 
 def read(path):
@@ -35,6 +36,7 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=False)
     write(out / "snapshot.json", snapshot)
     write(out / "report.json", report)
+    write(out / "review-queue.json", review_queue(report, snapshot.get("reviews", {})))
     (out / "report.md").write_text(markdown(report), encoding="utf-8")
     (out / "index.html").write_text(dashboard(report), encoding="utf-8")
     for axis, s in report["axes"].items():

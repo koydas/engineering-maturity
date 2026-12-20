@@ -1,33 +1,43 @@
-# Methodology
+# Methodology — strict evidence ladder v2
 
-## Separate the two decisions
+## Two independent decisions
 
-System rules establish that engineering mechanisms have observable, versioned artifacts, and that declared CI succeeded at the captured revision where available. Signal rules measure whether a reader can find usage, limitations and links to concrete source material. They are deliberately independent: improving a README cannot repair a failed system invariant.
+System measures demonstrated engineering mechanisms. Signal measures demonstrated communication and discoverability of the engineering work. Improving a README cannot repair a failed invariant. Neither axis claims to measure the developer's rank.
 
-## Rules and evidence
+## Level contract
 
-- `paths`: AND of groups, each group OR of glob patterns. Pass requires all groups to be matched in the pinned tree. Missing paths are gaps only when the tree is complete.
-- `ci`: every workflow in the repository profile needs a successful latest completed run at the pinned default-branch SHA; a pending run or API failure is unknown. No completed run in the sampled history is a gap in evidence availability, not proof of a code defect.
-- `description`, `readme_setup`, `readme_scope`, `readme_evidence`: presentation/discoverability proxies. README links check existence of relative paths, not link semantics or external URL availability.
-- `cross_repo_rules`: all configured repository/path groups must be observed. They identify the presence of an integration boundary; they **do not** execute compatibility tests.
+| Level | System | Signal |
+|---|---|---|
+| 0 | Confirmed gap | Missing evidence marker or failed criterion |
+| 1 | Documented | Discoverable |
+| 2 | Implemented artifact or reviewed implementation | Concrete evidence links |
+| 3 | Executed verification | Independently checkable result |
+| 4 | Real representative execution | Measurable real outcome |
+| 5 | Sustained, repeatable outcomes | Sustained comparable outcomes |
 
-Rule weights are policy, not empirical measurements. Repository weight prioritizes strategically important projects. Choose these before capture and retain the profile hash for comparable runs.
+Automatic predicates award limited evidence credit: path checks default to level 1; explicit source/config artifact checks can reach level 2 (presence, not correctness); cross-repository presence and resolved README evidence links reach level 2; other README/description checks reach level 1. Declared quality CI runs that succeeded at the exact pinned commit reach level 3 for the workflow criterion only. A missing or failing criterion earns 0. An unavailable API or incomplete evidence yields `null`, not level 0. No automatic predicate reaches level 4 or 5. Presence of a test file does not establish executed verification.
 
-## Score contract
+## Score and uncertainty
 
-Each rule is pass, gap or unknown. The score is `100 * passed_weight / (passed_weight + gap_weight)` and null if no known observations exist. Coverage is `100 * known_weight / total_weight`. Conservative and optimistic bounds use the full denominator and count unknown weight as zero or full credit respectively.
+For criterion weight `w` (repository weight × rule weight) and level `l` in [0,5]:
 
-To prioritize, use `100 * rule_weight * repo_weight / total_axis_weight / effort`. This is recoverable score points per estimated effort, not engineering ROI. Review technical importance and dependencies manually; do not optimize scores at the expense of actual reliability. Rank unknowns separately as evidence acquisition tasks.
+- **Demonstrated score:** `100 × Σ(w × l) / (5 × Σw)`, treating ungraded criteria as zero demonstrated credit, never as defects.
+- **Graded coverage:** `100 × Σw_graded / Σw`. Operator-reviewed coverage is separate.
+- **Graded-only diagnostic:** `100 × Σ(w × l) / (5 × Σw_graded)`; null if none. Not the headline score.
+- **Unresolved-evidence ceiling:** demonstrated score plus the maximum credit for currently ungraded criteria only. It is not an upper bound on potential future improvements and not a statistical confidence interval.
 
-## Next iterations
+A low demonstrated score with little semantic review is not proof of low maturity. It describes how much evidence the selected profile has established. The policy deliberately refuses to give full credit to structural metadata. Scores are not calibrated percentiles or interchangeable with v0.1 binary scores. Profile/model changes invalidate comparisons.
 
-1. Add executable evidence adapters for external contract checks, measured model evaluations and production observations. Treat absence of these sources as unknown, never invent evidence.
-2. Add a trend dashboard across comparable snapshots and optional read-only issue export for operator review.
+## Priorities
 
-No agent autonomy, live model usage, adoption or security assessment is implied by the current artifact checks.
+Each level is a separate improvement step. Rank confirmed gaps, partially demonstrated criteria and unverified evidence independently using one level's recoverable points (`100 × w / (5 × Σw)`) divided by estimated next-step effort. The effort floor is medium at level 3 and large for levels 4–5; these are policy estimates. Review dependencies and actual engineering impact manually. The remaining potential points are reported for context but never ranked as one step.
 
-## Semantic review ledger
+## Structured review ledger
 
-`review` rules deliberately remain unknown until a person (or an explicitly reviewed external assessment) records a pass/gap, reviewer, rationale and at least one public GitHub evidence link in that repository. The record must name the exact captured revision; a new commit makes it stale. See `profiles/reviews.example.json`. This is an attributable operator assertion, not proof that an independent audit was performed. Keep the ledger outside Git if it contains internal notes.
+A review may be attached to any rule, including ecosystem rules. `revisions` maps every involved public repository to its captured SHA. `level`, `reviewer`, `rationale` and `evidence` are required. Each evidence entry provides `stage`, `url` in the reviewed repository, and `detail`; all stages from 1 through the claimed level must be represented (stage 0 for a confirmed missing criterion). Stage 2 requires pinned source evidence for each reviewed repository. Stage 4 requires a dated real-execution observation. Stage 5 requires at least two distinct dated evidence URLs, at least 30 days apart. Execution dates cannot postdate the snapshot. See `profiles/reviews.example.json`.
 
-Use `--reviews path/to/reviews.json` alongside `--snapshot` to add judgments to already captured evidence. The resulting snapshot includes those judgments so replay is reproducible. Do not award a pass merely for having a README or an ADR.
+Review judgments can elevate or lower a confirmed partial level, but a positive judgment cannot override a confirmed automatic predicate failure. An invalid or stale review cannot upgrade a result. These schema checks establish attribution and evidence structure, not truth or independent certification; reviewers must inspect the linked evidence and explain the observed outcome. A bare binary pass is invalid. Local snapshots remain replayable; old review records require migration to the structured format. Keep private notes outside Git.
+
+## Boundaries
+
+No execution of audited code, production observation, private repository audit or live LLM judgment is performed automatically. Cross-repository presence is not semantic compatibility. More sophisticated executable evidence adapters should validate specific guarantees and retain outputs with exact source revisions.

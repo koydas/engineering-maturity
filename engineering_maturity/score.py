@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from .rules import artifacts, evaluate, result
+from .maturity import MODEL, MAX_LEVEL, LEVELS, auto_level, next_action, validate_review
 
 AXES = ("system", "signal")
 
@@ -44,17 +45,22 @@ def validate_rule(rule):
         raise ValueError(f"Invalid axis, weight or effort in {rule['id']}")
     if rule.get("kind") == "paths" and (not rule.get("groups") or not all(rule["groups"])):
         raise ValueError(f"Empty path group in {rule['id']}")
+    if "artifact_level" in rule and (rule.get("kind") != "paths" or type(rule["artifact_level"]) is not int or rule["artifact_level"] not in (1, 2)):
+        raise ValueError("Artifact evidence is capped at level 2")
 
 
 def summary(rows):
-    possible = sum(r["points"] for r in rows)
-    earned = sum(r["points"] for r in rows if r["status"] == "pass")
-    unknown = sum(r["points"] for r in rows if r["status"] == "unknown")
+    possible = sum(r["points"] * MAX_LEVEL for r in rows)
+    earned = sum(r["points"] * (r["level"] or 0) for r in rows)
+    unknown = sum(r["points"] * MAX_LEVEL for r in rows if r["level"] is None)
     known = possible - unknown
     pct = lambda n, d: round(100 * n / d, 1) if d else None
-    return {"score": pct(earned, known), "coverage": pct(known, possible),
-            "lower_bound": pct(earned, possible), "upper_bound": pct(earned + unknown, possible),
-            "earned": earned, "possible": possible, "unknown": unknown}
+    reviewed = sum(r["points"] * MAX_LEVEL for r in rows if r.get("evidence_method") == "operator_review")
+    return {"score": pct(earned, possible), "observed_only": pct(earned, known),
+            "reviewed_coverage": pct(reviewed, possible),
+            "coverage": pct(known, possible), "lower_bound": pct(earned, possible),
+            "upper_bound": pct(earned + unknown, possible), "earned": earned,
+            "possible": possible, "unknown": unknown}
 
 
 def cross_evaluate(rule, repos):
@@ -65,24 +71,29 @@ def cross_evaluate(rule, repos):
                   [url for p in parts for url in p["evidence"]])
 
 
-def review_outcome(rule, repo, record):
-    """Operator judgement is keyed to a pinned revision, never inferred from filenames."""
-    if not repo.get("sha") or not isinstance(record, dict) or record.get("revision") != repo["sha"]:
-        return result("unknown", "No operator-reviewed evidence at this revision. " + rule["action"])
-    if record.get("status") not in ("pass", "gap") or not str(record.get("reviewer", "")).strip() or not str(record.get("rationale", "")).strip():
-        return result("unknown", "Review record is incomplete; include verdict, reviewer and rationale.")
-    evidence = record.get("evidence", [])
-    # Only link public GitHub URLs; a review is a documented assertion, not an independent attestation.
-    prefix = repo.get("url", "") + "/"
-    if not isinstance(evidence, list) or not evidence or not all(isinstance(url, str) and url.startswith(prefix) and prefix.startswith("https://github.com/") for url in evidence):
-        return result("unknown", "Review requires at least one evidence URL in the reviewed repository.")
-    return result(record["status"], "Operator review (" + record["reviewer"] + "): " + record["rationale"], evidence)
-
-
-def row_for(name, rule, weight, outcome):
+def row_for(name, rule, weight, outcome, revisions, repo_urls, record=None, captured_at=None):
+    level = auto_level(rule, outcome["status"])
+    method = "automatic" if level is not None else "unverified"
+    review_error = None
+    if record is not None or rule["kind"] == "review":
+        review_error = validate_review(record, revisions, repo_urls, captured_at)
+        if review_error is None and outcome["status"] == "gap" and record["level"] > 0:
+            review_error = "A positive review cannot override a confirmed predicate failure at this revision."
+        if review_error is None:
+            level = record["level"]
+            method = "operator_review"
+            outcome = result("gap" if level == 0 else "pass", "Operator judgement: " + record["rationale"],
+                             list(dict.fromkeys(outcome["evidence"] + [i["url"] for i in record["evidence"]])))
+        elif rule["kind"] == "review":
+            outcome = result("unknown", review_error + " " + rule["action"])
+    next_level = min(MAX_LEVEL, (level or 0) + 1)
+    next_effort = max(rule["effort"], 3 if next_level >= 4 else 2 if next_level == 3 else 1)
     return {"repo": name, "id": rule["id"], "axis": rule["axis"], "dimension": rule.get("dimension", rule["axis"]),
             "label": rule["label"], "effort": rule["effort"], "action": rule["action"],
-            "points": weight * rule["weight"], **outcome}
+            "points": weight * rule["weight"], **outcome, "level": level,
+            "level_label": LEVELS[level] if level is not None else "Unverified",
+            "evidence_method": method, "review_error": review_error, "revisions": revisions,
+            "next_level": next_level, "next_effort": next_effort, "next_action": next_action(rule["axis"], level)}
 
 
 def score(profile, snapshot):
@@ -90,6 +101,7 @@ def score(profile, snapshot):
     if snapshot.get("schema_version") != 1:
         raise ValueError("Unsupported snapshot schema")
     repos = snapshot["repos"]
+    reviews = snapshot.get("reviews", {})
     rows = []
     for project in profile["repositories"]:
         name = project["name"]
@@ -97,31 +109,39 @@ def score(profile, snapshot):
             if rule.get("roles") and project.get("role") not in rule["roles"]:
                 continue
             repo = repos.get(name, {})
-            if rule["kind"] == "review":
-                outcome = review_outcome(rule, repo, snapshot.get("reviews", {}).get(f"{name}:{rule['id']}"))
-            else:
-                outcome = evaluate(rule, repo, project)
-            rows.append(row_for(name, rule, project.get("weight", 1), outcome))
+            outcome = result("unknown", "Operator review required.") if rule["kind"] == "review" else evaluate(rule, repo, project)
+            rows.append(row_for(name, rule, project.get("weight", 1), outcome, {name: repo.get("sha")},
+                                [repo["url"]] if repo.get("url") else [], reviews.get(f"{name}:{rule['id']}"), snapshot["captured_at"]))
     for rule in profile.get("cross_repo_rules", []):
-        rows.append(row_for("ecosystem", rule, 1, cross_evaluate(rule, repos)))
+        sources = {n: repos.get(n, {}) for n in rule["requires"]}
+        rows.append(row_for("ecosystem", {**rule, "kind": "cross_repo"}, 1, cross_evaluate(rule, repos),
+                            {n: r.get("sha") for n, r in sources.items()}, [r["url"] for r in sources.values() if r.get("url")],
+                            reviews.get(f"ecosystem:{rule['id']}"), snapshot["captured_at"]))
     axes = {axis: summary([r for r in rows if r["axis"] == axis]) for axis in AXES}
     for r in rows:
         total = axes[r["axis"]]["possible"]
-        r["impact"] = round(100 * r["points"] / total, 2) if total else 0
-        r["priority"] = round(r["impact"] / r["effort"], 3)
-    rank = lambda status, axis: sorted((r for r in rows if r["status"] == status and r["axis"] == axis), key=lambda r: (-r["priority"], -r["impact"], r["repo"], r["id"]))
-    return {"schema_version": 1, "captured_at": snapshot["captured_at"], "profile_hash": profile_hash(profile),
-            "axes": axes, "repos": {n: {a: summary([r for r in rows if r["repo"] == n and r["axis"] == a]) for a in AXES} for n in [p["name"] for p in profile["repositories"]] + ["ecosystem"]},
-            "priorities": {a: rank("gap", a) for a in AXES}, "unknowns": {a: rank("unknown", a) for a in AXES}, "checks": rows,
+        # One level at a time (no assumption that the full gap is achievable in one task).
+        r["impact"] = round(100 * r["points"] / total, 2) if total and r["level"] != MAX_LEVEL else 0
+        r["remaining_impact"] = round(100 * r["points"] * (MAX_LEVEL - (r["level"] or 0)) / total, 2) if total else 0
+        r["priority"] = round(r["impact"] / r["next_effort"], 3)
+    def rank(predicate, axis):
+        return sorted((r for r in rows if r["axis"] == axis and predicate(r)), key=lambda r: (-r["priority"], -r["impact"], r["repo"], r["id"]))
+    return {"schema_version": 2, "scoring_model": MODEL, "captured_at": snapshot["captured_at"], "profile_hash": profile_hash(profile),
+            "axes": axes, "dimensions": {a: {d: summary([r for r in rows if r["axis"] == a and r["dimension"] == d]) for d in sorted({r["dimension"] for r in rows if r["axis"] == a})} for a in AXES}, "repos": {n: {a: summary([r for r in rows if r["repo"] == n and r["axis"] == a]) for a in AXES} for n in [p["name"] for p in profile["repositories"]] + ["ecosystem"]},
+            "priorities": {a: rank(lambda r: r["level"] == 0, a) for a in AXES},
+            "opportunities": {a: rank(lambda r: r["level"] is not None and 0 < r["level"] < MAX_LEVEL, a) for a in AXES},
+            "unknowns": {a: rank(lambda r: r["level"] is None, a) for a in AXES}, "checks": rows,
             "revisions": {n: r.get("sha") for n, r in repos.items()}}
 
 
 def compare(current, previous):
+    if current.get("scoring_model") != MODEL or previous.get("scoring_model") != MODEL:
+        return {"comparable": False, "reason": "Scoring model changed; binary and maturity-ladder scores are not comparable."}
     if current["profile_hash"] != previous["profile_hash"]:
         return {"comparable": False, "reason": "Profile changed; score deltas are not comparable."}
-    old = {(r["repo"], r["id"]): r["status"] for r in previous["checks"]}
-    changes = [{"repo": r["repo"], "id": r["id"], "before": old.get((r["repo"], r["id"])), "after": r["status"]}
-               for r in current["checks"] if old.get((r["repo"], r["id"])) != r["status"]]
+    old = {(r["repo"], r["id"]): r["level"] for r in previous["checks"]}
+    changes = [{"repo": r["repo"], "id": r["id"], "before": old.get((r["repo"], r["id"])), "after": r["level"]}
+               for r in current["checks"] if old.get((r["repo"], r["id"])) != r["level"]]
     return {"comparable": True, "changes": changes,
             "axes": {a: {"score_before": previous["axes"][a]["score"], "score_after": current["axes"][a]["score"],
                          "coverage_before": previous["axes"][a]["coverage"], "coverage_after": current["axes"][a]["coverage"]} for a in AXES}}

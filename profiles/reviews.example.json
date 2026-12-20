@@ -1,9 +1,13 @@
 {
   "OWNER/REPO:architecture-review": {
-    "revision": "REPLACE_WITH_CAPTURED_COMMIT_SHA",
-    "status": "pass",
+    "revisions": {"OWNER/REPO": "REPLACE_WITH_CAPTURED_COMMIT_SHA"},
+    "level": 3,
     "reviewer": "operator",
-    "rationale": "Describe the reviewed invariants, trade-offs and remaining limitations, not the desired score.",
-    "evidence": ["https://github.com/OWNER/REPO/blob/REPLACE_WITH_CAPTURED_COMMIT_SHA/docs/architecture.md"]
+    "rationale": "Review the actual boundary, its implementation and an independent executed test. Explain remaining limitations.",
+    "evidence": [
+      {"stage": 1, "url": "https://github.com/OWNER/REPO/blob/REPLACE_WITH_CAPTURED_COMMIT_SHA/docs/architecture.md", "detail": "Documented constraints and invariants."},
+      {"stage": 2, "url": "https://github.com/OWNER/REPO/blob/REPLACE_WITH_CAPTURED_COMMIT_SHA/src/example.py", "detail": "Reviewed implementation enforcing the boundary."},
+      {"stage": 3, "url": "https://github.com/OWNER/REPO/actions/runs/REPLACE_WITH_RUN_ID", "detail": "Independent execution at the captured revision verified the invariant."}
+    ]
   }
 }

@@ -21,7 +21,7 @@ open reports/first/index.html  # macOS
 
 Copy `profiles/example.json` and replace `OWNER/REPO` with your public repositories, then customize weights, quality workflows, artifact criteria and cross-repository checks. The bundled Koydas profile is an example tailored to nine flagship repositories, not a generic ranking of all GitHub accounts.
 
-Every invocation writes four files in a **new directory**:
+Every invocation writes five files in a **new directory**:
 
 | File | Purpose |
 |---|---|
@@ -29,6 +29,7 @@ Every invocation writes four files in a **new directory**:
 | `report.md` | Human-readable backlog and audit trail. |
 | `report.json` | Machine-readable assessment and comparison; suitable for other tooling. |
 | `snapshot.json` | Captured public evidence and pinned revisions; replay without GitHub. |
+| `review-queue.json` | Prioritized revision-bound review ledger template. Fill only based on inspected evidence; no automatic verdicts. |
 
 ## Compare and replay
 
@@ -39,33 +40,46 @@ python -m engineering_maturity --profile profiles/koydas.json \
   --snapshot reports/first/snapshot.json --out reports/replay
 ```
 
-The comparison rejects changed profiles rather than reporting misleading gains. Evidence coverage and score bounds are always shown. A score is not comparable to the original qualitative 83/100 review: this implementation measures transparent proxies, not expert judgment.
+The comparison rejects changed profiles **and changed scoring models**. Replay a v0.1 snapshot with v0.2 to establish a fresh baseline; do not compare the binary score to the maturity score. Evidence coverage and the unresolved-evidence ceiling are shown separately.
 
 ## Semantic review (optional, but important)
 
-Architecture correctness, real execution and meaningful impact cannot be inferred from filenames. These checks remain **unknown** until reviewed. Copy `profiles/reviews.example.json` to a local ledger, pin each judgment to the captured SHA, include rationale and evidence, then rerun:
+Architecture correctness, real execution and meaningful impact cannot be inferred from filenames. These checks remain **unknown** until reviewed. Copy the generated `review-queue.json` (or `profiles/reviews.example.json`) to a local ledger, pin each judgment to the captured SHA(s), specify a level and provide cumulative structured evidence for every level claimed, then rerun:
 
 ```sh
 python -m engineering_maturity --profile profiles/koydas.json \
   --snapshot reports/first/snapshot.json --reviews reviews.json --out reports/reviewed
 ```
 
-A new revision invalidates the earlier judgment. This is attributable operator evidence, not an independent certification.
+A new revision invalidates the earlier judgment. A binary pass is no longer accepted. This is attributable operator evidence, not an independent certification. An operator review can deepen an automatic finding but cannot override a confirmed predicate failure.
+
+## Evidence ladder (v0.2)
+
+| Level | System evidence | Signal evidence |
+|---|---|---|
+| 0 | Confirmed absence or failed criterion | Claim/evidence missing |
+| 1 | Documented requirement | Discoverable purpose or limitation |
+| 2 | Implementation artifact or reviewed implementation | Specific claim linked to implementation |
+| 3 | Executed verification of the claimed behavior | Independently checkable outcome or reproduction |
+| 4 | Validated in representative real execution | Real use case with a measurable outcome |
+| 5 | Sustained results over time | Sustained comparable outcomes over time |
+
+An automatic path or README check is capped at 1 or 2; successful declared CI at the exact pinned revision earns at most 3 for **that workflow criterion**, not proof that every invariant passes. Level 4 and level 5 require explicit revision-bound operator evidence. Level 5 requires distinct dated observations at least 30 days apart. A link or filename alone cannot prove these stages.
 
 ## How priorities work
 
-Each profile rule declares axis, dimension, weight, estimated effort (1 = small, 2 = medium, 3 = large), action and an evidence predicate. Repository weights multiply rule weights. An unavailable API, truncated tree or inaccessible README is **unknown**, not a failed check.
+For each axis, the **demonstrated score** is `100 × sum(weight × level) / (5 × sum(weight))`. Unknowns earn no demonstrated points but remain unverified rather than defects. It is an evidence floor, **not an estimate of actual maturity**. Coverage reports the weighted share of graded criteria; operator-reviewed coverage is shown separately. The diagnostic on graded criteria alone is not the headline score. The unknown ceiling assumes only the currently unknown criteria receive full credit; it is not a confidence interval.
 
-For each axis, confirmed passes earn their weight; confirmed gaps earn zero. Unknown weights are excluded from the observed score and included in the uncertainty range. Coverage is known weight / total weight. The score is null when coverage is zero. Gap impact is the maximum recoverable weighted points as a percentage of the *total* axis weight; rank = impact / effort. Effort is an estimate from the profile, not measured delivery time. Unknowns have their own investigation queue.
+The backlog separates confirmed level-0 gaps, partial maturity (next level), and unknown evidence. Rank by **one** incremental level's weighted points divided by estimated effort. Advancing beyond level 3 is treated as large effort; actual engineering ROI remains an operator decision.
 
-See [methodology](docs/methodology.md) and [ADR-0001](docs/adr/0001-evidence-first-scoring.md).
+See [methodology](docs/methodology.md) and [ADR-0002](docs/adr/0002-strict-maturity-ladder.md).
 
 ## Current limitations
 
 - Checks inspect pinned public GitHub trees, README content, repository descriptions and explicitly selected workflow runs. They do not execute the audited code, prove correctness, inspect private repositories, or perform a security audit.
 - A README scope marker or link is a discoverability proxy, not a validation of a claim. Cross-repository artifact rules check evidence presence, not semantic contract compatibility. Use an actual contract checker for that.
 - Workflow runs are sampled (10 per declared workflow on the default branch); only completed runs matching the pinned commit count. A historical green run never certifies the new revision.
-- No LLM judgment, production adoption telemetry, live uptime tests, or external comparative developer benchmark in v0.1.
+- No LLM judgment, production adoption telemetry, live uptime tests, or external comparative developer benchmark in v0.2.
 - The evidence capture is read-only; reports are local and ignored by Git. No issue creation or writes to audited repositories.
 
 ## Development

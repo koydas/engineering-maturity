@@ -18,7 +18,8 @@
           "patterns/*/README.md",
           "docs/architecture.md"
         ]
-      ]
+      ],
+      "artifact_level": 1
     },
     {
       "id": "test-artifacts",
@@ -41,7 +42,8 @@
           "**/test*.sh",
           "**/validate.yml"
         ]
-      ]
+      ],
+      "artifact_level": 1
     },
     {
       "id": "ci-quality",
@@ -75,7 +77,8 @@
           "**/kustomization.yaml",
           ".claude-plugin/plugin.json"
         ]
-      ]
+      ],
+      "artifact_level": 2
     },
     {
       "id": "description",
@@ -173,7 +176,8 @@
             [
               "scripts/tests/*guard*.test.mjs"
             ]
-          ]
+          ],
+          "artifact_level": 2
         },
         {
           "id": "evidence-gate",
@@ -191,7 +195,8 @@
             [
               "scripts/tests/review_evidence.test.mjs"
             ]
-          ]
+          ],
+          "artifact_level": 2
         },
         {
           "id": "eval-proof",
@@ -209,7 +214,8 @@
             [
               "scripts/run_evals.mjs"
             ]
-          ]
+          ],
+          "artifact_level": 1
         },
         {
           "id": "postmerge-review",
@@ -247,7 +253,8 @@
             [
               "tests/test_work.py"
             ]
-          ]
+          ],
+          "artifact_level": 2
         },
         {
           "id": "workflow-validation",
@@ -265,7 +272,8 @@
             [
               "tests/test_workflow_local.py"
             ]
-          ]
+          ],
+          "artifact_level": 2
         },
         {
           "id": "live-pilot",
@@ -280,7 +288,8 @@
             [
               "docs/mac-pilot.md"
             ]
-          ]
+          ],
+          "artifact_level": 1
         },
         {
           "id": "live-workflow-review",
@@ -318,7 +327,8 @@
             [
               "tests/test_compat_eval.py"
             ]
-          ]
+          ],
+          "artifact_level": 2
         },
         {
           "id": "replay",
@@ -336,7 +346,8 @@
             [
               "tests/test_inv_eval.py"
             ]
-          ]
+          ],
+          "artifact_level": 2
         },
         {
           "id": "scope-evidence",
@@ -351,7 +362,8 @@
             [
               "docs/m3/evaluation.md"
             ]
-          ]
+          ],
+          "artifact_level": 1
         },
         {
           "id": "live-investigation-review",
@@ -389,7 +401,8 @@
             [
               "tests/check-agent-output.test.mjs"
             ]
-          ]
+          ],
+          "artifact_level": 2
         }
       ]
     },
@@ -420,7 +433,8 @@
             [
               "docs/REPRODUCIBILITY.md"
             ]
-          ]
+          ],
+          "artifact_level": 2
         },
         {
           "id": "experimental-report",
@@ -435,7 +449,8 @@
             [
               "docs/EXPERIMENTAL-REPORT.md"
             ]
-          ]
+          ],
+          "artifact_level": 1
         },
         {
           "id": "model-generalization-review",
@@ -473,7 +488,8 @@
             [
               "site/src/**/*.test.*"
             ]
-          ]
+          ],
+          "artifact_level": 2
         }
       ]
     },
@@ -501,7 +517,8 @@
             [
               "src/sync_engine/reconciliation/loop.py"
             ]
-          ]
+          ],
+          "artifact_level": 2
         }
       ]
     },
@@ -530,7 +547,8 @@
             [
               ".devops/tests/db-upgrade/README.md"
             ]
-          ]
+          ],
+          "artifact_level": 2
         }
       ]
     },
@@ -558,7 +576,8 @@
             [
               "docs/runbook.md"
             ]
-          ]
+          ],
+          "artifact_level": 2
         }
       ]
     }

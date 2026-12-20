@@ -18,7 +18,8 @@
           "patterns/*/README.md",
           "docs/architecture.md"
         ]
-      ]
+      ],
+      "artifact_level": 1
     },
     {
       "id": "test-artifacts",
@@ -41,7 +42,8 @@
           "**/test*.sh",
           "**/validate.yml"
         ]
-      ]
+      ],
+      "artifact_level": 1
     },
     {
       "id": "ci-quality",
@@ -75,7 +77,8 @@
           "**/kustomization.yaml",
           ".claude-plugin/plugin.json"
         ]
-      ]
+      ],
+      "artifact_level": 2
     },
     {
       "id": "description",

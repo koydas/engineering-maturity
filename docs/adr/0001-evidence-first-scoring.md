@@ -1,6 +1,6 @@
 # ADR 0001 — Evidence-first diagnostics, two independent axes
 
-Status: Accepted for v0.1
+Status: Accepted for v0.1; scoring superseded by [ADR 0002](0002-strict-maturity-ladder.md).
 
 ## Context
 
