@@ -9,6 +9,7 @@
 | Criterion | `(repo, id)` or `(ecosystem, id)` | Weighted observation/predicate or explicit review question; belongs to exactly one axis and dimension. |
 | Outcome | Criterion at pinned revision(s) | `pass`, `gap` or `unknown` evidence predicate status; level is a separate maturity field. |
 | Review | Criterion key + required revision map | Attributable judgment, rationale, level and cumulative evidence entries. |
+| Finding | Local ID + criterion and pinned revisions | Observation, consequence, severity, correction, acceptance and source; a reviewed defect can restrict a criterion grade. |
 | Assessment | Snapshot timestamp, profile hash, scoring model | Aggregated grades, coverage, backlog and revisions. |
 | Review queue | Assessment's ungraded or partial criteria | Templates with current/next levels and reference URLs; no preselected verdict. |
 
@@ -19,7 +20,8 @@
 - An automatic observation has `level` 0–3 or `null` for unknown. Explicit structured operator reviews may reach level 5. `status` describes the predicate/review result; `level` is the scoring input and must not be replaced with a Boolean pass.
 - Every applicable criterion has the same full, five-level denominator independent of available evidence. Unknown earns no demonstrated credit, but is not grouped with confirmed level-zero gaps.
 - A review is stale if any revision differs. An invalid review cannot upgrade the automatic grade, and a positive review cannot override a confirmed automatic predicate failure.
-- Observed maturity excludes ungraded weight and is null for no graded evidence. Coverage metrics use full weight. The full-denominator demonstrated floor stays separate and drives priority points.
+- A valid adverse finding caps a criterion at the claimed level (0 for a proven absent required protection); never awards positive credit. Stale, incomplete or unpinned findings are rejected.
+- Observed maturity excludes ungraded weight and is null for no graded evidence. Coverage metrics use full weight. The full-denominator demonstrated floor stays separate and drives secondary metric priority points.
 - A comparison requires compatible scoring model, identical profile hash and criterion identities/weights. It measures the intersection of graded criteria separately, to expose changes in evidence coverage.
 
 ## Level transitions

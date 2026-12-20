@@ -28,3 +28,5 @@ Run the documentation checks independently with `python -m unittest discover -s 
 4. Run the test suite, then verify the README, docs index and ADR index. Report the documentation impact and any limitations separately.
 
 Do not hand-edit generated snapshots or assessment outputs as a substitute for changing the evaluator. Avoid adding dependencies or broader permissions without an explicit architectural decision.
+
+Risk-based diagnostic and adverse cap tests: [`tests/test_audit.py`](../tests/test_audit.py).

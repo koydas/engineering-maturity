@@ -72,6 +72,7 @@ class DocumentationTests(unittest.TestCase):
         self.assertIn('`UPDATED` with file paths, `N/A` with a concrete reason, or `BLOCKED`', agents)
         self.assertIn('@AGENTS.md', (ROOT/'CLAUDE.md').read_text().splitlines())
         self.assertEqual((ROOT/'.claude/skills/new-adr/SKILL.md').read_bytes(), (ROOT/'.agents/skills/new-adr/SKILL.md').read_bytes())
+        self.assertEqual((ROOT/'.claude/skills/deep-audit/SKILL.md').read_bytes(), (ROOT/'.agents/skills/deep-audit/SKILL.md').read_bytes())
 
     def test_operations_covers_cli_flags(self):
         cmd = subprocess.run([sys.executable, '-m', 'engineering_maturity', '--help'], cwd=ROOT, check=True, capture_output=True, text=True)

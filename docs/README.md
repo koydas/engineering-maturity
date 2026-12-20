@@ -6,6 +6,7 @@
 | [Architecture](architecture.md) | Components, dependencies, data flow and trust boundaries |
 | [Domain model](domain-model.md) | Evidence and assessment entities, invariants and level transitions |
 | [Rules and profiles](rules.md) | Configuration and deterministic predicate contracts |
+| [Risk-based audit](audit.md) | Evidence, severity, actionable findings and acceptance |
 | [Methodology](methodology.md) | Strict maturity scoring, coverage, priority and review model |
 | [GitHub provider](github-provider.md) | API boundaries, evidence capture and failure semantics |
 | [Workflows](workflows.md) | Capture, review and comparable replay flows |

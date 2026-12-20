@@ -39,6 +39,10 @@ python -m engineering_maturity --profile profiles/koydas.json \
   --out reports/reviewed
 ```
 
+## Deep audit
+
+Follow [the risk-based audit procedure](audit.md) to inspect high-consequence failure paths and capture revision-bound findings. Re-run with `--findings findings.json` to include them. Do not invent source defects from filenames.
+
 ## Measure progress
 
 After a change to an audited repository, capture again under the same profile and scoring model and supply a previous report:

@@ -66,15 +66,19 @@ A new revision invalidates the earlier judgment. A binary pass is no longer acce
 
 An automatic path or README check is capped at 1 or 2; successful declared CI at the exact pinned revision earns at most 3 for **that workflow criterion**, not proof that every invariant passes. Level 4 and level 5 require explicit revision-bound operator evidence. Level 5 requires distinct dated observations at least 30 days apart. A link or filename alone cannot prove these stages.
 
-## Reading maturity and evidence (v0.3)
+## Reading maturity and evidence
 
-For System and Signal independently, **observed maturity** is the weighted grade on graded criteria only. It is displayed with three evidence indicators: graded coverage (breadth), operator-reviewed coverage (review depth), and level-3-or-higher coverage (verification-stage evidence). None is a statistical confidence probability. With no graded criteria, observed maturity is unknown rather than 0%.
+For System and Signal independently, secondary **observed maturity** is the weighted grade on graded criteria only. It is displayed with three evidence indicators: graded coverage (breadth), operator-reviewed coverage (review depth), and level-3-or-higher coverage (verification-stage evidence). None is a statistical confidence probability. With no graded criteria, observed maturity is unknown rather than 0%.
 
-The **demonstrated floor** is `100 × sum(weight × level) / (5 × sum(weight))` over the full profile. Unknowns earn no demonstrated credit, but are not defects. The floor is stable against disappearing unknowns and remains the priority denominator. The unknown-only ceiling assumes only the currently unknown criteria receive full credit; it is not an estimate of actual maturity or a confidence interval. The observation-only headline can move when coverage changes, so always read it alongside coverage and common-graded comparison.
+The primary **demonstrated floor** is `100 × sum(weight × level) / (5 × sum(weight))` over the full profile. Unknowns earn no demonstrated credit, but are not defects. The floor is stable against disappearing unknowns and remains the priority denominator. The unknown-only ceiling assumes only the currently unknown criteria receive full credit; it is not an estimate of actual maturity or a confidence interval. The observation-only diagnostic can move when coverage changes, so always read it alongside coverage and common-graded comparison.
 
-## How priorities work
+## Risk-based audit (v0.4)
 
-The backlog separates confirmed level-0 gaps, partial maturity (next level), and unknown evidence. Rank by **one** incremental level's weighted points divided by estimated effort. Advancing beyond level 3 is treated as large effort; actual engineering ROI remains an operator decision.
+The primary work backlog separates observed failures and missing controls, risks requiring verification, and improvements. Every item identifies an observation, consequence, specific action and acceptance criteria. Severity is consequence-based; score gain does not set remediation priority. Use a local revision-bound findings ledger to record actual code review defects and cap grades at the supported level (0 for a proven absent protection). Unknown evidence remains unknown. See [the audit procedure](docs/audit.md).
+
+## How score diagnostics work
+
+The secondary score backlog separates confirmed level-0 gaps, partial maturity (next level), and unknown evidence. Rank by **one** incremental level's weighted points divided by estimated effort. Advancing beyond level 3 is treated as large effort; actual engineering ROI remains an operator decision.
 
 See [methodology](docs/methodology.md), [ADR-0002](docs/adr/0002-strict-maturity-ladder.md) and [ADR-0007](docs/adr/0007-separate-maturity-and-evidence-coverage.md).
 
@@ -95,7 +99,7 @@ See the [complete documentation index](docs/README.md).
 - Checks inspect pinned public GitHub trees, README content, repository descriptions and explicitly selected workflow runs. They do not execute the audited code, prove correctness, inspect private repositories, or perform a security audit.
 - A README scope marker or link is a discoverability proxy, not a validation of a claim. Cross-repository artifact rules check evidence presence, not semantic contract compatibility. Use an actual contract checker for that.
 - Workflow runs are sampled (10 per declared workflow on the default branch); only completed runs matching the pinned commit count. A historical green run never certifies the new revision.
-- No LLM judgment, production adoption telemetry, live uptime tests, or external comparative developer benchmark in v0.3.
+- No LLM judgment, production adoption telemetry, live uptime tests, or external comparative developer benchmark in v0.4.
 - The evidence capture is read-only; reports are local and ignored by Git. No issue creation or writes to audited repositories.
 
 ## Development

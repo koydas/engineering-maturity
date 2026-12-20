@@ -9,7 +9,7 @@ python -m engineering_maturity --profile profiles/koydas.json --out reports/firs
 open reports/first/index.html  # macOS
 ```
 
-Keep output directories unique; the tool rejects an existing directory. Reports contain captured public README text, paths, evidence URLs and optionally operator notes. They are local by default. Review ledgers may contain private analysis; do not publish them without reviewing disclosure. The repository ignores `reports/` and the default `reviews.json`.
+Keep output directories unique; the tool rejects an existing directory. Reports contain captured public README text, paths, evidence URLs and optionally operator notes. They are local by default. Review ledgers may contain private analysis; do not publish them without reviewing disclosure. The repository ignores `reports/` and the default `reviews.json` and `findings.json`.
 
 ## CLI options
 
@@ -18,6 +18,7 @@ Keep output directories unique; the tool rejects an existing directory. Reports 
 | `--profile` | Required JSON policy profile. |
 | `--snapshot` | Replay a captured JSON snapshot, bypassing GitHub. |
 | `--reviews` | Replace the snapshot's review ledger with the supplied JSON ledger for the new assessment. Preserve accepted records when editing the ledger. |
+| `--findings` | Load a local revision-bound findings ledger; valid adverse findings may cap criterion grades. |
 | `--previous` | Compare against a previous `report.json` if scoring model and profile match. |
 | `--out` | Output directory, default `reports/latest`; must not already exist. |
 

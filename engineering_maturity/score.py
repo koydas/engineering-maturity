@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from .rules import artifacts, evaluate, result
+from .audit import build_audit, reviewed_findings
 from .maturity import MODEL, MAX_LEVEL, LEVELS, auto_level, next_action, validate_review
 
 AXES = ("system", "signal")
@@ -55,7 +56,7 @@ def summary(rows):
     unknown = sum(r["points"] * MAX_LEVEL for r in rows if r["level"] is None)
     known = possible - unknown
     pct = lambda n, d: round(100 * n / d, 1) if d else None
-    reviewed = sum(r["points"] * MAX_LEVEL for r in rows if r.get("evidence_method") == "operator_review")
+    reviewed = sum(r["points"] * MAX_LEVEL for r in rows if r.get("evidence_method") in ("operator_review", "audit_finding"))
     observed = pct(earned, known)
     floor = pct(earned, possible)
     verified = sum(r["points"] * MAX_LEVEL for r in rows if r["level"] is not None and r["level"] >= 3)
@@ -95,11 +96,40 @@ def row_for(name, rule, weight, outcome, revisions, repo_urls, record=None, capt
     next_level = min(MAX_LEVEL, (level or 0) + 1)
     next_effort = max(rule["effort"], 3 if next_level >= 4 else 2 if next_level == 3 else 1)
     return {"repo": name, "id": rule["id"], "axis": rule["axis"], "dimension": rule.get("dimension", rule["axis"]),
-            "label": rule["label"], "effort": rule["effort"], "action": rule["action"],
+            "label": rule["label"], "rule_kind": rule["kind"], "effort": rule["effort"], "action": rule["action"],
             "points": weight * rule["weight"], **outcome, "level": level,
             "level_label": LEVELS[level] if level is not None else "Unverified",
             "evidence_method": method, "review_error": review_error, "revisions": revisions,
             "next_level": next_level, "next_effort": next_effort, "next_action": next_action(rule["axis"], level)}
+
+
+def apply_grade_caps(rows, reviewed):
+    """A revision-bound adverse finding can restrict credit, never upgrade it."""
+    caps = {}
+    for finding in reviewed:
+        if finding["kind"] == "reviewed_defect":
+            caps.setdefault(finding["criterion"], []).append(finding)
+    for row in rows:
+        findings = caps.get(f"{row['repo']}:{row['id']}", [])
+        if not findings:
+            continue
+        cap = min(f["grade_cap"] for f in findings)
+        level = row["level"]
+        row["audit_grade_cap"] = cap
+        row["audit_finding_ids"] = [f["id"] for f in findings]
+        if (level is None and cap != 0) or (level is not None and level <= cap):
+            continue
+        row["pre_audit_level"] = level
+        row["level"] = cap
+        row["level_label"] = LEVELS[cap]
+        row["status"] = "gap" if cap == 0 else "pass"
+        if row["evidence_method"] != "operator_review":
+            row["evidence_method"] = "audit_finding"
+        row["detail"] += " Adverse operator finding caps grade at " + str(cap) + "/5: " + "; ".join(f["observation"] for f in findings)
+        row["evidence"] = list(dict.fromkeys(row["evidence"] + [u for f in findings for u in f["evidence"]]))
+        row["next_level"] = cap + 1
+        row["next_effort"] = max(row["effort"], 3 if cap >= 3 else 2 if cap == 2 else 1)
+        row["next_action"] = next_action(row["axis"], cap)
 
 
 def score(profile, snapshot):
@@ -123,6 +153,8 @@ def score(profile, snapshot):
         rows.append(row_for("ecosystem", {**rule, "kind": "cross_repo"}, 1, cross_evaluate(rule, repos),
                             {n: r.get("sha") for n, r in sources.items()}, [r["url"] for r in sources.values() if r.get("url")],
                             reviews.get(f"ecosystem:{rule['id']}"), snapshot["captured_at"]))
+    reviewed, rejected = reviewed_findings(snapshot, rows)
+    apply_grade_caps(rows, reviewed)
     axes = {axis: summary([r for r in rows if r["axis"] == axis]) for axis in AXES}
     for r in rows:
         total = axes[r["axis"]]["possible"]
@@ -132,7 +164,7 @@ def score(profile, snapshot):
         r["priority"] = round(r["impact"] / r["next_effort"], 3)
     def rank(predicate, axis):
         return sorted((r for r in rows if r["axis"] == axis and predicate(r)), key=lambda r: (-r["priority"], -r["impact"], r["repo"], r["id"]))
-    return {"schema_version": 3, "scoring_model": MODEL, "captured_at": snapshot["captured_at"], "profile_hash": profile_hash(profile),
+    return {"schema_version": 4, "scoring_model": MODEL, "audit": build_audit(profile, snapshot, rows, reviewed, rejected), "captured_at": snapshot["captured_at"], "profile_hash": profile_hash(profile),
             "axes": axes, "dimensions": {a: {d: summary([r for r in rows if r["axis"] == a and r["dimension"] == d]) for d in sorted({r["dimension"] for r in rows if r["axis"] == a})} for a in AXES}, "repos": {n: {a: summary([r for r in rows if r["repo"] == n and r["axis"] == a]) for a in AXES} for n in [p["name"] for p in profile["repositories"]] + ["ecosystem"]},
             "priorities": {a: rank(lambda r: r["level"] == 0, a) for a in AXES},
             "opportunities": {a: rank(lambda r: r["level"] is not None and 0 < r["level"] < MAX_LEVEL, a) for a in AXES},
@@ -141,8 +173,8 @@ def score(profile, snapshot):
 
 
 def compare(current, previous):
-    """Compare compatible v2/v3 reports; isolate changes on the common graded cohort."""
-    if any(r.get("schema_version") not in (2, 3) or r.get("scoring_model") != MODEL for r in (current, previous)):
+    """Compare compatible v2/v3/v4 reports; isolate changes on the common graded cohort."""
+    if any(r.get("schema_version") not in (2, 3, 4) or r.get("scoring_model") != MODEL for r in (current, previous)):
         return {"comparable": False, "reason": "Incompatible report schema or scoring model."}
     if current["profile_hash"] != previous["profile_hash"]:
         return {"comparable": False, "reason": "Profile changed; score deltas are not comparable."}

@@ -5,6 +5,12 @@
 - Align documentation with the ecosystem conventions: indexed architecture records, component and operational guides, versioned report contract, documentation synchronization instructions, and portable ADR skill.
 - Add offline documentation contract checks. No scoring or capture behavior changes.
 
+## 0.4.0 — 2026-12-20
+
+- Restore the full-profile demonstrated floor as headline; add consequence-ranked findings, investigations and improvements with acceptance criteria.
+- Distinguish absent CI control, profile drift, actual failed CI and unverified runs.
+- Accept pinned, actionable adverse findings; confirmed absent controls cap affected grades at 0. Retain evidence coverage, scoring ladder and v2/v3 comparison compatibility.
+
 ## 0.3.0 — 2026-12-20
 
 - Lead with observed maturity on graded criteria while showing graded, reviewed and verification-stage coverage and the unchanged demonstrated floor.

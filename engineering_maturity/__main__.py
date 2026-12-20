@@ -21,6 +21,7 @@ def main(argv=None):
     parser.add_argument("--profile", required=True, help="JSON assessment profile")
     parser.add_argument("--snapshot", help="Replay previously captured evidence without GitHub")
     parser.add_argument("--reviews", help="JSON operator review ledger; pinned to captured revisions")
+    parser.add_argument("--findings", help="Local revision-bound operator findings ledger; supported defects cap grades")
     parser.add_argument("--previous", help="Previous report.json for comparison")
     parser.add_argument("--out", default="reports/latest", help="New output directory (must not exist)")
     args = parser.parse_args(argv)
@@ -29,6 +30,8 @@ def main(argv=None):
     snapshot = read(args.snapshot) if args.snapshot else capture(profile)
     if args.reviews:
         snapshot["reviews"] = read(args.reviews)
+    if args.findings:
+        snapshot["findings"] = read(args.findings)
     report = score(profile, snapshot)
     if args.previous:
         report["comparison"] = compare(report, read(args.previous))
@@ -41,6 +44,7 @@ def main(argv=None):
     (out / "index.html").write_text(dashboard(report), encoding="utf-8")
     for axis, s in report["axes"].items():
         print(f"{axis.title()}: {score_text(s)}")
+    print("Audit: " + " · ".join(f"{len(report['audit'][k])} {k}" for k in ("findings", "investigations", "improvements")))
     print(f"Report: {out / 'index.html'}")
     return 0
 

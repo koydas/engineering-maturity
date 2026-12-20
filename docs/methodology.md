@@ -21,18 +21,20 @@ Automatic predicates award limited evidence credit: path checks default to level
 
 For criterion weight `w` (repository weight × rule weight) and level `l` in [0,5]:
 
-- **Observed maturity (headline):** `100 × Σ(w × l) / (5 × Σw_graded)`; null if none. This describes graded criteria only, including confirmed level-zero gaps, not actual unknown maturity.
+- **Observed maturity (secondary diagnostic):** `100 × Σ(w × l) / (5 × Σw_graded)`; null if none. This describes graded criteria only, including confirmed level-zero gaps, not actual unknown maturity.
 - **Graded coverage:** `100 × Σw_graded / Σw`. Indicates the breadth of observations.
 - **Operator-reviewed coverage:** `100 × Σw_reviewed / Σw`. Indicates the share with valid revision-bound judgments, not independent certification.
 - **Verified-or-higher coverage:** `100 × Σw_level≥3 / Σw`. Indicates evidence graded at verification stage or higher, not verification of every feature.
-- **Demonstrated floor:** `100 × Σ(w × l) / (5 × Σw)`, treating ungraded criteria as zero demonstrated credit, never as defects. The denominator is unchanged from v0.2.
+- **Demonstrated floor (headline):** `100 × Σ(w × l) / (5 × Σw)`, treating ungraded criteria as zero demonstrated credit, never as defects. The denominator is unchanged from v0.2.
 - **Unknown-only ceiling:** demonstrated floor plus the maximum credit for currently ungraded criteria only. It is not an upper bound on potential future improvements and not a statistical confidence interval.
 
-All coverage percentages use the full applicable weight, and are null when that weight is zero. Coverage indicators are evidence diagnostics, not statistical confidence. A high observed maturity on low coverage can be misleading. Compare grades on the same weighted cohort of criteria graded at both dates; when no common grade exists, that comparison is null. A coverage shift can raise or lower the headline without an engineering change.
+All coverage percentages use the full applicable weight, and are null when that weight is zero. Coverage indicators are evidence diagnostics, not statistical confidence. A high observed maturity on low coverage can be misleading. Compare grades on the same weighted cohort of criteria graded at both dates; when no common grade exists, that comparison is null. A coverage shift can raise or lower the conditional observed diagnostic without an engineering change.
 
 A low demonstrated score with little semantic review is not proof of low maturity. It describes how much evidence the selected profile has established. The policy deliberately refuses to give full credit to structural metadata. Scores are not calibrated percentiles or interchangeable with v0.1 binary scores. Profile/model changes invalidate comparisons. v0.3 changes presentation and adds a common-cohort diagnostic, not the ladder, prior demonstrated score or priorities; schema-2 reports remain comparable.
 
 ## Priorities
+
+The primary backlog ranks consequence, not recoverable points. See [risk-based audit](audit.md). A valid attributable finding can cap a grade, with 0 for a confirmed missing protection. Unknowns remain investigations. The following score diagnostics are secondary.
 
 Each level is a separate improvement step. Rank confirmed gaps, partially demonstrated criteria and unverified evidence independently using one level's recoverable points (`100 × w / (5 × Σw)`) divided by estimated next-step effort. The effort floor is medium at level 3 and large for levels 4–5; these are policy estimates. Review dependencies and actual engineering impact manually. The remaining potential points are reported for context but never ranked as one step.
 

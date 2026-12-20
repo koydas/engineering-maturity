@@ -3,6 +3,8 @@
 - **Date:** 2026-12-20
 - **Status:** Proposed (implemented in v0.3; owner acceptance pending)
 
+The headline presentation is revised by [ADR-0008](0008-risk-first-audit.md) in v0.4; observed maturity and evidence coverage remain available.
+
 ## Context
 
 The v0.2 full-denominator score combines incomplete evidence with the grade of observed criteria. A low value can therefore conceal whether the engineering evidence is weak or simply unexamined. Conversely, a graded-only score can improve when low-grade observations disappear.

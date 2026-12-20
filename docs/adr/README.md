@@ -10,7 +10,8 @@ ADRs capture durable choices and trade-offs. The status records owner approval, 
 | [ADR-0004 — Pinned snapshots and compatible replay](0004-pinned-snapshots-and-compatible-replay.md) | Proposed | Existing implemented boundary |
 | [ADR-0005 — Revision-bound operator evidence](0005-revision-bound-operator-evidence.md) | Proposed | Existing implemented review contract |
 | [ADR-0006 — Local reports and human-controlled improvement](0006-local-reports-and-human-controlled-improvement.md) | Proposed | Existing implemented boundary |
-| [ADR-0007 — Separate observed maturity and evidence coverage](0007-separate-maturity-and-evidence-coverage.md) | Proposed | Implemented in v0.3; presentation portion of 0002 superseded |
+| [ADR-0007 — Separate observed maturity and evidence coverage](0007-separate-maturity-and-evidence-coverage.md) | Proposed | Implemented in v0.3; headline revised by 0008 |
+| [ADR-0008 — Risk-first audit and adverse grade caps](0008-risk-first-audit.md) | Proposed | Implemented in v0.4 |
 
 ```mermaid
 flowchart TD
@@ -24,6 +25,8 @@ flowchart TD
     A5 --> A6
     A2 -->|Presentation revised by| A7[0007 Maturity and coverage]
     A4 --> A7
+    A7 --> A8[0008 Risk-first audit]
+    A5 --> A8
 ```
 
 To add a decision, follow the [ADR procedure](../claude-code.md#adr-procedure). See [architecture](../architecture.md) for implementation boundaries.

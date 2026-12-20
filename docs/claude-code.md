@@ -12,3 +12,7 @@ The `new-adr` skill is available in two identical copies:
 - [Codex/Qwen Code](../.agents/skills/new-adr/SKILL.md)
 
 They specify numbering, status, template, index and affected contract checks. Use the skill for architectural decisions, not minor wording changes. New ADRs remain Proposed until the owner accepts them; existing decision history is preserved. Model-specific invocation and permission behavior are host-dependent; the skill is shared Markdown, not proof of universal tool compatibility.
+
+## Deep audit skill
+
+Use [Claude Code deep-audit](../.claude/skills/deep-audit/SKILL.md) or [Codex/Qwen deep-audit](../.agents/skills/deep-audit/SKILL.md) for deliberate read-only source review and a local findings ledger. The default CLI does not invoke this skill automatically. See [audit procedure](audit.md).

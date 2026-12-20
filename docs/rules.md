@@ -1,6 +1,6 @@
 # Profile and rule configuration
 
-The profile is the evaluation policy. A change in profile changes the meaning and weighting of the score; do not compare earlier scores directly after editing it.
+The profile is the evaluation policy. The risk-based audit consumes rule actions and consequence dimensions without changing weights; validated findings can cap grades (see [audit](audit.md)). A change in profile changes the meaning and weighting of the score; do not compare earlier scores directly after editing it.
 
 ## Profile structure
 

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "example-missing-guard",
+    "criterion": "OWNER/REPO:architecture-review",
+    "revisions": {"OWNER/REPO": "REPLACE_WITH_CAPTURED_SHA"},
+    "kind": "defect",
+    "priority": "P1",
+    "grade_cap": 0,
+    "reviewer": "REPLACE_WITH_REVIEWER",
+    "title": "Illustrative missing guarantee (not an actual finding)",
+    "observation": "Replace with the exact expected invariant, observed failing branch and reproduction or source trace.",
+    "impact": "Describe the affected state, dependency and consequence.",
+    "action": "Implement the missing control at the actual boundary.",
+    "acceptance": "A regression test demonstrates the formerly failing scenario and passes after the fix.",
+    "evidence": ["https://github.com/OWNER/REPO/blob/REPLACE_WITH_CAPTURED_SHA/src/example.py#L1"]
+  }
+]
