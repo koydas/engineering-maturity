@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-20
+
+- Capture each declared quality workflow definition at the pinned SHA (`snapshot.workflows`) and read it statically. Model `evidence-ladder-v4`: a green run earns level 3 only if a recognised test/lint/validation command in a failing-capable `run:` step exists. Deploy-only or custom-script workflows and uncaptured definitions are unknown (no credit); swallowed (`|| true`, `continue-on-error`, `if: false`) verification is a level-0 gap and a P1 control gap.
+- Optional repository `verification_patterns` to declare a repository's own test entry point.
+- No-run-at-HEAD investigations name a missing push trigger or path filters as the likely cause; grade unchanged.
+- Breaking for comparisons: v2 and v3 reports are rejected; recapture to credit CI.
+
 ## 0.5.0 — 2026-12-20
 
 - Scoring model `evidence-ladder-v3`: predicates only get stricter; no score can rise relative to v2 on the same snapshot. Reports of model v2 are rejected by `--previous`.

@@ -8,14 +8,14 @@ All files are written under the new output directory by the CLI. The implementat
 |---|---|
 | `schema_version` | 1 |
 | `captured_at` | Capture timestamp |
-| `repos` | Map keyed by `owner/repo`, recording name, revision/branch/URL/description if observed, `paths`, `tree_complete`, `errors`, optional `readme`, and `ci` workflow samples |
+| `repos` | Map keyed by `owner/repo`, recording name, revision/branch/URL/description if observed, `paths`, `tree_complete`, `errors`, optional `readme`, `ci` workflow samples, and optional `workflows` (declared quality workflow definition text by file name, v0.6; older snapshots lack it and their green runs are unknown) |
 | `reviews` | Optional local review ledger applied by `--reviews`; copied into the derived replay snapshot |
 
 ## `report.json` — schema 4
 
 | Field | Meaning |
 |---|---|
-| `schema_version`, `scoring_model` | 4, `evidence-ladder-v3` (same ladder and weights as v2; stricter predicates, so v2 reports are not comparable) |
+| `schema_version`, `scoring_model` | 4, `evidence-ladder-v4` (same ladder and weights as v2; stricter predicates, so v2 and v3 reports are not comparable) |
 | `captured_at`, `profile_hash`, `revisions` | Evidence timestamp, canonical-policy identity and observed repository SHAs |
 | `axes`, `dimensions`, `repos` | Aggregations by the two axes, the axis/dimension, and repository/axis respectively |
 | `priorities`, `opportunities`, `unknowns` | Per-axis ordered level-zero, partial, and ungraded criterion records |

@@ -12,9 +12,10 @@ For each profile repository `owner/name`, the collector reads:
 | `GET repos/{owner}/{name}/commits/{branch}` | Pin the source revision and root tree SHA. |
 | `GET repos/{owner}/{name}/git/trees/{tree_sha}?recursive=1` | Collect blob paths and the truncated flag. |
 | `GET repos/{owner}/{name}/contents/{readme}?ref={sha}` | Read root `README.md` case-insensitively if present in the tree. |
+| `GET repos/{owner}/{name}/contents/.github/workflows/{workflow}?ref={sha}` | Read each declared quality workflow definition at the pinned SHA (truncated to 200 000 characters) for static analysis. Never executed. |
 | `GET repos/{owner}/{name}/actions/workflows/{workflow}/runs?branch={branch}&per_page=10` | Sample runs for each configured workflow whose file exists. |
 
-Every invocation uses GET, a 45-second subprocess timeout and a bounded workflow page; requests are sequential. The CLI retains only the fields required by the report. It does not retrieve workflow logs, test artifacts, PR history or secret values. Raw `gh` stderr is not retained. A failed repository fetch marks the tree incomplete rather than treating every path as absent; a README or workflow failure is retained separately.
+Every invocation uses GET, a 45-second subprocess timeout and a bounded workflow page; requests are sequential. The CLI retains only the fields required by the report. It does not retrieve workflow logs, test artifacts, PR history or secret values. Raw `gh` stderr is not retained. A failed repository fetch marks the tree incomplete rather than treating every path as absent; a README, workflow-run or workflow-definition failure is retained separately (`errors["workflow:<file>"]`), and a green run with an uncaptured definition earns no credit.
 
 ## Known limits
 

@@ -26,6 +26,9 @@ def validate_profile(profile):
         names.add(name)
         if any(not re.fullmatch(r"[A-Za-z0-9_.-]+\.ya?ml", w) for w in project.get("quality_workflows", [])):
             raise ValueError("Invalid quality workflow filename")
+        patterns = project.get("verification_patterns", [])
+        if not isinstance(patterns, list) or len(patterns) > 50 or not all(isinstance(p, str) and 3 <= len(p) <= 200 for p in patterns):
+            raise ValueError("verification_patterns must be a list of at most 50 literal strings of 3-200 characters")
         if type(project.get("weight", 1)) is not int or project.get("weight", 1) < 1:
             raise ValueError("Repository weight must be a positive integer")
         for rule in profile.get("rules", []) + project.get("rules", []):

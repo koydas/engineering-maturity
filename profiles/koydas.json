@@ -550,6 +550,9 @@
           ],
           "artifact_level": 2
         }
+      ],
+      "verification_patterns": [
+        "run-db-upgrade-test.sh"
       ]
     },
     {

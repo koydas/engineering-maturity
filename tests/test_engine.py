@@ -11,7 +11,7 @@ from engineering_maturity.report import dashboard, markdown, score_text
 from engineering_maturity.__main__ import main
 
 URL = 'https://github.com/example/demo'
-REPO = {'name':'example/demo','sha':'a'*40,'branch':'main','url':URL,'description':'demo', 'paths':['README.md','src/main.py','tests/test_main.py','.github/workflows/ci.yml'], 'tree_complete':True, 'errors':{}, 'ci':{}}
+REPO = {'name':'example/demo','sha':'a'*40,'branch':'main','url':URL,'description':'demo', 'paths':['README.md','src/main.py','tests/test_main.py','.github/workflows/ci.yml'], 'tree_complete':True, 'errors':{}, 'ci':{}, 'workflows':{'ci.yml':'on: [push, pull_request]\njobs:\n  t:\n    steps:\n      - run: pytest\n'}}
 RULE = {'id':'test','axis':'system','kind':'paths','label':'Tests','weight':10,'effort':2,'action':'Write tests','groups':[['tests/test_*.py']]}
 SIGNAL = {'id':'readme','axis':'signal','kind':'readme_evidence','label':'Proof links','weight':10,'effort':1,'action':'Link evidence'}
 PROFILE = {'schema_version':1,'rules':[RULE,SIGNAL],'repositories':[{'name':REPO['name'],'weight':1,'quality_workflows':['ci.yml']}], 'cross_repo_rules':[]}

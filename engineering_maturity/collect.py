@@ -57,6 +57,11 @@ def capture_repo(repo: dict, api=gh_api) -> dict:
             out["ci"][workflow] = [{k: r.get(k) for k in ("head_sha", "conclusion", "status", "html_url", "created_at", "head_branch")} for r in runs if r.get("head_branch") == branch]
         except (CollectionError, KeyError, TypeError) as exc:
             out["errors"][f"ci:{workflow}"] = type(exc).__name__
+        try:
+            raw = api(f"{base}/contents/{quote(path, safe='/')}?ref={sha}")
+            out.setdefault("workflows", {})[workflow] = base64.b64decode(raw["content"]).decode()[:200_000]
+        except (CollectionError, KeyError, ValueError, TypeError) as exc:
+            out["errors"][f"workflow:{workflow}"] = type(exc).__name__
     return out
 
 

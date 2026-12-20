@@ -1,6 +1,8 @@
 """Decision backlog distinct from score: findings, verification and improvements."""
 from urllib.parse import unquote, urlsplit
 
+from .workflow import analyze
+
 PRIORITY = ("P0", "P1", "P2", "P3")
 HIGH_RISK = {"architecture", "automation", "reliability", "execution", "coherence"}
 
@@ -18,7 +20,7 @@ def pinned_tree(name, repo):
     return [f"https://github.com/{name}/tree/{repo['sha']}"] if repo.get("sha") else []
 
 
-def ci_items(row, repo, workflows):
+def ci_items(row, repo, workflows, extra=()):
     """Differentiate observed failed verification from absence of qualifying evidence."""
     outputs = []
     for workflow in workflows:
@@ -47,8 +49,20 @@ def ci_items(row, repo, workflows):
                                 "Inspect the failed job logs; isolate the failing assertion or infrastructure cause and correct it.",
                                 "Reproduce the failure, retain the diagnosis and a successful rerun at the corrected revision.",
                                 [run["html_url"]] if run.get("html_url") else evidence))
+        elif completed and completed[0].get("conclusion") == "success" and repo.get("workflows", {}).get(workflow) is not None \
+                and (lambda a: not a["verification"] and a["ignored"])(analyze(repo["workflows"][workflow], extra)):
+            ignored = analyze(repo["workflows"][workflow], extra)["ignored"]
+            outputs.append(item(row, "control_gap", "P1", f"{workflow} is green at pinned HEAD but its verification does not gate the job: " + "; ".join(f"`{i['command']}` ({i['reason']})" for i in ignored[:3]) + ".",
+                                "A failing test or lint cannot fail this workflow, so its green result says nothing about the code.",
+                                "Remove the failure-swallowing construct so the command's exit status fails the job.",
+                                "Introduce a failing test on a branch: the workflow fails. Retain that run and the green run after reverting.", evidence))
         elif not completed and not runs:
-            outputs.append(item(row, "verification", "P1", f"{workflow}: no run at pinned HEAD among the 10 sampled default-branch runs; graded 0 (no credit, lowers observed maturity). Causes not distinguished: path-filtered trigger, workflow never run on this commit, or HEAD outside the sample.",
+            analysis = analyze(repo["workflows"][workflow], extra) if workflow in repo.get("workflows", {}) else None
+            triggers = set(analysis["triggers"]) if analysis else set()
+            hint = ("" if not analysis else
+                    " The captured definition has no push trigger (" + ", ".join(analysis["triggers"]) + "): it can gate pull requests, but no run exists on the default-branch HEAD by design, so the pinned revision stays unverified." if triggers and "push" not in triggers
+                    else " The captured definition has path filters on its triggers (" + ", ".join(analysis["triggers"]) + "), which is a likely cause." if analysis["path_filtered"] else "")
+            outputs.append(item(row, "verification", "P1", f"{workflow}: no run at pinned HEAD among the 10 sampled default-branch runs; graded 0 (no credit, lowers observed maturity). Causes not distinguished: path-filtered trigger, workflow never run on this commit, or HEAD outside the sample." + hint,
                                 "No gate result exists for the current revision; a regression merged at HEAD would not have been caught by this workflow.",
                                 "Check the workflow's trigger filters and run history. If the gate is path-filtered, run it on HEAD (workflow_dispatch) or add an unfiltered quality job; do not mark this satisfied from an older run.",
                                 "A completed run of the declared workflow exists at the pinned HEAD and succeeded, or its failure is recorded.", evidence))
@@ -136,7 +150,7 @@ def build_audit(profile, snapshot, rows, reviewed, rejected):
     items = []
     for row in rows:
         if row["rule_kind"] == "ci" and row["repo"] in projects:
-            details = ci_items(row, snapshot["repos"].get(row["repo"], {}), projects[row["repo"]].get("quality_workflows", []))
+            details = ci_items(row, snapshot["repos"].get(row["repo"], {}), projects[row["repo"]].get("quality_workflows", []), projects[row["repo"]].get("verification_patterns", ()))
             if details:
                 items.extend(details)
                 continue

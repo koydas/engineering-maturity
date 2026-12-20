@@ -2,7 +2,7 @@
 from datetime import date
 from urllib.parse import unquote, urlsplit
 
-MODEL = "evidence-ladder-v3"
+MODEL = "evidence-ladder-v4"
 MAX_LEVEL = 5
 LEVELS = ("Absent", "Documented", "Implemented", "Verified", "Live validated", "Sustained")
 SYSTEM_NEXT = (

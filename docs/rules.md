@@ -9,6 +9,7 @@ Start with [`profiles/example.json`](../profiles/example.json). [`profiles/koyda
 - `schema_version`: currently 1.
 - `rules`: common rules evaluated for each repository (optional `roles` limits applicability).
 - `repositories`: name in `owner/repo` format, positive integer `weight` (default 1), optional `role`, `quality_workflows` filenames and local `rules`.
+- repository `verification_patterns`: optional list (at most 50) of literal substrings of 3–200 characters naming a repository-specific test entry point (for example `scripts/ci.sh`). A `run:` line containing one counts as verification, subject to the same swallowing checks. Part of the profile, so changing it changes the profile hash.
 - `cross_repo_rules`: ecosystem rules with a nonempty `requires` map from declared repository names to artifact groups. Their repository multiplier is 1.
 
 Each rule declares `id`, `axis` (`system` or `signal`), `dimension` (defaults to axis), `label`, positive integer `weight`, `effort` 1–3, `action` and its predicate `kind`. Path predicates use `groups`; each group must contain at least one matching alternative. `artifact_level` is optional and restricted to 1 or 2 for `paths` rules.
@@ -18,7 +19,7 @@ Each rule declares `id`, `axis` (`system` or `signal`), `dimension` (defaults to
 | Kind | Automatic evidence | Maximum automatic level |
 |---|---|---:|
 | `paths` | AND across groups, OR across glob alternatives; pinned tree paths | 1 by default, explicit implementation-artifact rule 2 |
-| `ci` | Latest completed run for every declared workflow at pinned SHA and branch succeeds | 3 |
+| `ci` | Latest completed run for every declared workflow at pinned SHA and branch succeeds **and** its captured definition runs a recognised verification command that can fail the job (see [methodology](methodology.md#reliability-rules-models-v3-and-v4)) | 3 |
 | `description` | Nonempty repository description | 1 |
 | `readme_setup` | Setup heading or command marker | 1 |
 | `readme_scope` | Scope or limitation marker | 1 |

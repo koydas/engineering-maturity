@@ -67,7 +67,7 @@ def audit_markdown(audit):
 
 def markdown(report):
     lines = ["# Engineering maturity assessment", f"Captured: {report['captured_at']}",
-             "Maturity ladder v3 (stricter predicates than v2): 0 absent, 1 documented, 2 implemented, 3 verified, 4 live validated, 5 sustained.",
+             "Maturity ladder v4 (stricter predicates than v2): 0 absent, 1 documented, 2 implemented, 3 verified, 4 live validated, 5 sustained.",
              "Observed maturity describes only graded criteria; unknowns are excluded, not assumed to pass. It is not an estimate of actual whole-system maturity.",
              "Evidence coverage describes breadth (graded) and depth (reviewed, verified or higher), not statistical confidence. The demonstrated floor uses the full denominator.", ""]
     if report.get("audit"):

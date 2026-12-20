@@ -6,6 +6,8 @@ import posixpath
 import re
 from urllib.parse import unquote, urlsplit
 
+from .workflow import analyze
+
 
 def result(status, detail, evidence=()):
     return {"status": status, "detail": detail, "evidence": list(evidence)}
@@ -70,12 +72,12 @@ def readme_check(repo, kind):
     return result("pass" if found else "gap", detail, [link] if link else [])
 
 
-def ci_check(repo, workflows):
+def ci_check(repo, workflows, extra=()):
     paths = set(repo.get("paths", []))
     if not workflows:
         return result("unknown", "No quality workflow declared in the profile.")
     evidence = []
-    unknown, gaps = [], []
+    unknown, gaps, verified = [], [], []
     for workflow in workflows:
         path = f".github/workflows/{workflow}"
         if path not in paths:
@@ -94,6 +96,18 @@ def ci_check(repo, workflows):
                 evidence.append(latest["html_url"])
             if latest.get("conclusion") != "success":
                 gaps.append(f"{workflow}: {latest.get('conclusion') or 'unknown conclusion'} at HEAD")
+            else:
+                text = repo.get("workflows", {}).get(workflow)
+                if text is None:
+                    unknown.append(f"{workflow}: definition not captured, so a green run does not show that anything was verified (recapture)")
+                    continue
+                found = analyze(text, extra)
+                if found["verification"]:
+                    verified.append(f"{workflow}: " + "; ".join(found["verification"][:3]))
+                elif found["ignored"]:
+                    gaps.append(f"{workflow}: verification present but ignored ({'; '.join(i['command'] + ' — ' + i['reason'] for i in found['ignored'][:3])})")
+                else:
+                    unknown.append(f"{workflow}: green run but no recognised test/lint/validation command in its run steps (custom script? declare it in verification_patterns)")
         elif current:
             unknown.append(f"{workflow}: HEAD run pending")
         else:
@@ -102,7 +116,7 @@ def ci_check(repo, workflows):
         return result("gap", "; ".join(gaps + unknown), evidence)
     if unknown:
         return result("unknown", "; ".join(unknown), evidence)
-    return result("pass", "Latest completed run at pinned HEAD succeeded for every declared workflow; test coverage not inferred.", evidence)
+    return result("pass", "Latest completed run at pinned HEAD succeeded and each declared workflow runs a recognised verification command (" + " | ".join(verified) + "); what it asserts is not inferred.", evidence)
 
 
 def evaluate(rule, repo, project):
@@ -110,7 +124,7 @@ def evaluate(rule, repo, project):
     if kind == "paths":
         return artifacts(repo, rule["groups"])
     if kind == "ci":
-        return ci_check(repo, project.get("quality_workflows", []))
+        return ci_check(repo, project.get("quality_workflows", []), project.get("verification_patterns", ()))
     if kind.startswith("readme_"):
         return readme_check(repo, kind)
     if kind == "description":
