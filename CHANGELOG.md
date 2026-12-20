@@ -1,0 +1,16 @@
+# Changelog
+
+## Unreleased
+
+- Align documentation with the ecosystem conventions: indexed architecture records, component and operational guides, versioned report contract, documentation synchronization instructions, and portable ADR skill.
+- Add offline documentation contract checks. No scoring or capture behavior changes.
+
+## 0.2.0 — 2026-12-20
+
+- Replace binary passing scores with the strict evidence ladder and full weighted denominator.
+- Add separate graded, reviewed and unverified evidence states, level-based priority queues, and revision-bound structured reviews.
+- Add review queue templates and dimension breakdowns; reject comparison with the v0.1 scoring model.
+
+## 0.1.0 — 2026-12-20
+
+- Introduce public read-only GitHub capture, profiles, two independent scorecards, offline replay and local HTML/Markdown/JSON reports.

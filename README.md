@@ -74,6 +74,18 @@ The backlog separates confirmed level-0 gaps, partial maturity (next level), and
 
 See [methodology](docs/methodology.md) and [ADR-0002](docs/adr/0002-strict-maturity-ladder.md).
 
+## Documentation
+
+- [Overview and product boundary](docs/overview.md)
+- [Architecture and domain model](docs/architecture.md) · [domain model](docs/domain-model.md)
+- [Methodology and rules](docs/methodology.md) · [profile and predicate contracts](docs/rules.md)
+- [Operator workflows](docs/workflows.md) · [operations](docs/operations.md) · [dashboard](docs/dashboard.md)
+- [Report and snapshot schema](docs/report-format.md) · [GitHub provider](docs/github-provider.md)
+- [Development and testing](docs/development.md) · [agent tooling](docs/claude-code.md)
+- [Architecture decision records](docs/adr/README.md) — decision history, dependencies and status.
+
+See the [complete documentation index](docs/README.md).
+
 ## Current limitations
 
 - Checks inspect pinned public GitHub trees, README content, repository descriptions and explicitly selected workflow runs. They do not execute the audited code, prove correctness, inspect private repositories, or perform a security audit.

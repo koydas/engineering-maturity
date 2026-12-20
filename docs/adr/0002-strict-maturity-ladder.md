@@ -1,6 +1,7 @@
-# ADR 0002 — Replace binary points with a maturity ladder
+# ADR-0002: Replace binary points with a maturity ladder
 
-Status: Accepted for v0.2; supersedes the scoring portion of ADR 0001.
+- **Date:** 2026-12-20
+- **Status:** Accepted for v0.2; supersedes the scoring portion of [ADR-0001](0001-evidence-first-scoring.md).
 
 ## Context
 
@@ -13,3 +14,9 @@ Use ordinal, cumulative 0–5 levels. Automatic document/metadata/paths cap at 1
 ## Consequences
 
 Scores are considerably lower when the available evidence is mostly structural. A low score with limited review is an evidence floor, not a true estimate of maturity. Profiles and report schemas are model-versioned; v1 and v2 comparisons are rejected. Snapshot v1 evidence can be replayed, but binary review ledgers are not accepted. The threshold and weights are policy decisions, not a statistical benchmark. More sophisticated evidence collectors can reduce dependence on operator review over time.
+
+## Alternatives considered
+
+- Rescale the old binary score: does not solve missing evidence or artifact ceilings.
+- Exclude unknowns from the denominator: retained as a secondary diagnostic only; not the headline.
+- Use an automatic LLM grade: evidence and reproducibility must precede any reasoning layer.
